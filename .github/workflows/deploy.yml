@@ -1387,6 +1387,41 @@ jobs:
           assert n == 3
           print('mobile nebula position added to', n, 'css files')
           NOL_NEBULA_MOBILE_PY
+      - name: Simplify the lightbox to the plain Mac window bar
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_LIGHTBOX2_PY'
+          from pathlib import Path
+          import re, sys
+          r = Path(sys.argv[1])
+          CSS = ("\n/* Lightbox bar matches the home Mac window bar */\n"
+                 ".lb-bar{height:2rem;min-height:0;padding:0 .6rem}\n"
+                 ".lb-bar .lb-cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}\n")
+          n = 0
+          for f in sorted(r.rglob('*.html')):
+              s = f.read_text()
+              if 'id="lightbox"' not in s:
+                  continue
+              # remove the right-side button group (fit toggle + X)
+              s2, k1 = re.subn(r' <div class="flex shrink-0 items-center gap-2">.*?</div>', '', s, count=1)
+              assert k1 == 1, f
+              # drop the fit-toggle wiring (button no longer exists)
+              s2, k2 = re.subn(r',l=e\.querySelector\("\[data-lb-fit\]"\),o=t=>\{e\.classList\.toggle\("is-fit",t\),l\.setAttribute\("aria-pressed",String\(t\)\),l\.textContent=t\?"[^"]*":"[^"]*"\};', ',o=t=>{e.classList.toggle("is-fit",t)};', s2, count=1)
+              assert k2 == 1, f
+              s2, k3 = re.subn(r'l\.addEventListener\("click",\(\)=>o\(!e\.classList\.contains\("is-fit"\)\)\);', '', s2, count=1)
+              assert k3 == 1, f
+              f.write_text(s2)
+              n += 1
+          assert n == 27, n
+          k = 0
+          for css in sorted((r / 'assets').glob('activar.*.css')):
+              s = css.read_text()
+              assert '.lb-bar{height:2rem' not in s
+              css.write_text(s + CSS)
+              k += 1
+          assert k == 2
+          print('lightbox simplified in', n, 'pages')
+          NOL_LIGHTBOX2_PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
