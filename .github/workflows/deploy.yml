@@ -45,6 +45,29 @@ jobs:
           find public-site -type f -name '*.html' -exec sed -i 's/<meta name="robots" content="noindex,nofollow">/<meta name="robots" content="index,follow">/g' {} +
           ! grep -lr 'content="noindex,nofollow"' public-site --include='*.html'
           sed -i 's|</head>|<meta name="google-site-verification" content="Vvtsd8NlhWqVLN1ddSt9BEZoDpwhyy4-6n89l3iMK9c"></head>|' public-site/index.html
+          python3 - public-site <<'PY'
+          from pathlib import Path
+          import re,sys
+          root=Path(sys.argv[1])
+          pattern=re.compile(r'<img\s+src="/nolano-icon\.png"\s+width="40"\s+height="40"\s+alt=""\s+class="size-10"\s*/?>')
+          svg='''<span class="size-10" style="display:inline-grid;position:relative;flex:none" data-nolano-orbit><img src="/nolano-icon.png" width="40" height="40" alt="" class="size-10" data-nolano-still><svg width="40" height="40" viewBox="0 0 256 256" aria-hidden="true" focusable="false" style="position:absolute;inset:0;display:none" data-nolano-animated><defs><path id="nolano-orbit-star" d="M0-22 6-6 22 0 6 6 0 22-6 6-22 0-6-6Z" fill="#ffd368"/><path id="nolano-orbit-n" d="M76 83h24v90H76zm24 0h28l28 50V83h24v90h-28l-52-85z" fill="#f5f7ff"/></defs><rect x="3" y="3" width="250" height="250" rx="55" fill="#111b2d"/><use href="#nolano-orbit-star" data-nolano-back/><use href="#nolano-orbit-n"/><ellipse cx="128" cy="130" rx="105" ry="47" transform="rotate(-31 128 130)" fill="none" stroke="#80b5ff" stroke-width="11"/><circle cx="40" cy="149" r="6.5" fill="#80b5ff"/><use href="#nolano-orbit-star" data-nolano-front/></svg></span>'''
+          script='''<script>(()=>{const box=document.querySelector('[data-nolano-orbit]');if(!box)return;const link=box.closest('a'),still=box.querySelector('[data-nolano-still]'),svg=box.querySelector('[data-nolano-animated]'),behind=box.querySelector('[data-nolano-back]'),ahead=box.querySelector('[data-nolano-front]'),pref=matchMedia('(prefers-reduced-motion: reduce)');let frame=0;const key='nolano-orbit-home';function stop(){cancelAnimationFrame(frame);frame=0;svg.style.display='none';still.style.opacity=''}function play(){stop();if(pref.matches)return;still.style.opacity='0';svg.style.display='block';const start=performance.now();const turn=-.55,tilt=-31*Math.PI/180;function tick(now){let t=Math.min(1,(now-start)/950),angle=turn+t*2*Math.PI,x=105*Math.cos(angle),y=47*Math.sin(angle),front=Math.sin(angle)>=0,star=front?ahead:behind;behind.style.display=front?'none':'';ahead.style.display=front?'':'none';star.setAttribute('transform',`translate(${128+x*Math.cos(tilt)-y*Math.sin(tilt)} ${130+x*Math.sin(tilt)+y*Math.cos(tilt)}) scale(${front?1:.84})`);if(t<1)frame=requestAnimationFrame(tick);else stop()}tick(start)}link.addEventListener('click',e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||pref.matches)return;if(location.pathname===new URL(link.href).pathname&&!location.search&&!location.hash){e.preventDefault();play()}else{try{sessionStorage.setItem(key,String(Date.now()))}catch{}}});try{const previous=Number(sessionStorage.getItem(key));sessionStorage.removeItem(key);if(previous&&Date.now()-previous<3000&&location.pathname===new URL(link.href).pathname)play()}catch{}pref.addEventListener?.('change',()=>{if(pref.matches)stop()})})()</script>'''
+          changed=[]
+          for file in sorted(root.rglob('*.html')):
+           s=file.read_text(); s,n=pattern.subn(lambda _:svg,s, count=1)
+           if not n: continue
+           assert '</body>' in s;s=s.replace('</body>',script+'</body>',1);file.write_text(s);changed.append(file.relative_to(root))
+          assert len(changed)==8, changed
+
+          docs=root/'documentacion/index.html'
+          page=docs.read_text()
+          match=re.search(r'<li><a class="toc-row" href="/documentacion/primeros-pasos/">.*?</a></li>',page,re.S)
+          assert match and 'Guía 03' in match[0] and 'href="/tutoriales/#manuales"' not in page
+          row=match[0].replace('/documentacion/primeros-pasos/','/tutoriales/#manuales').replace('Guía 03','Guía 04').replace('Primeros pasos','Manuales en PDF').replace('Configura el observatorio y prepara la noche.','Consulta el manual de uso en español, inglés y francés.')
+          assert 'Manuales en PDF' in row and 'Consulta el manual' in row
+          assert 'id="manuales"' in (root/'tutoriales/index.html').read_text()
+          docs.write_text(page[:match.end()]+row+page[match.end():])
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
