@@ -1001,6 +1001,44 @@ jobs:
             f.write_text(t); count+=1
           assert count==141,count
           NOL_SORT_PY
+      - name: Move the eclipse calculator to localized standalone pages
+        shell: bash
+        run: |
+          /tmp/nolano-doc-venv/bin/python - public-site <<'NOL_ECLIPSE_PY'
+          from pathlib import Path
+          from html import escape as esc
+          import re,sys
+          from bs4 import BeautifulSoup
+          root=Path(sys.argv[1]); base='https://thenolanounivers.github.io'; yt='https://www.youtube.com/@francisastronomo1'; langs={'es':('Eclipse solar','Calculadora del eclipse solar del 2 de agosto de 2027','Consulta los horarios y la visibilidad del eclipse solar de 2027 para tu ubicación con la calculadora de solunareclipse.com.','Aprender','Proyecto','Herramienta de observación'), 'en':('Solar eclipse','Solar eclipse calculator for 2 August 2027','Check local times and visibility for the 2027 solar eclipse with the calculator from solunareclipse.com.','Learn','Project','Observing tool'), 'fr':('Éclipse solaire','Calculateur de l’éclipse solaire du 2 août 2027','Consultez les horaires et la visibilité de l’éclipse solaire de 2027 pour votre lieu avec le calculateur de solunareclipse.com.','Apprendre','Projet','Outil d’observation')}
+          def route(l): return ('' if l in ('es','x-default') else '/'+l)+'/eclipse/'
+          for l,(label,title,desc,learn,project,kicker) in langs.items():
+           pre='' if l=='es' else l+'/'; f=root/pre/'index.html'; s=f.read_text()
+           sections=[m for m in re.finditer(r'<section\b(?:(?!</section>).)*</section>',s,re.S) if 'solunareclipse.com/eclipse-calculator-2027.html' in m[0]]; assert len(sections)==1; sec=sections[0]; p=BeautifulSoup(sec[0],'html.parser'); emb=p.iframe; assert emb
+           emb['src']=f'https://solunareclipse.com/eclipse-calculator-2027.html?lang={l}&embed=1'; emb['class']=['eclipse-calculator']; emb['allowfullscreen']=''; fallback=emb.find_next_sibling('p'); assert fallback; a=fallback.find('a');a['href']=f'https://solunareclipse.com/{l}/calculateur-2027'
+           block=re.compile(r'<div class="entry">(?:(?!</div>).)*?</div>',re.S); matches=[m for m in block.finditer(sec[0]) if 'solunareclipse.com' in m[0]]; assert len(matches)==1; rest=sec[0][:matches[0].start()]+sec[0][matches[0].end():]
+           rest,n=re.subn(r'<div class="mt-8">\s*<iframe\b[^>]*solunareclipse[^>]*>\s*</iframe>\s*<p\b.*?</p>\s*</div>', '',rest,flags=re.S);assert n==1
+           f.write_text(s[:sec.start()]+rest+s[sec.end():]);
+           guide=(root/pre/'documentacion/activar/index.html').read_text(); soup=BeautifulSoup(guide,'html.parser');head=soup.head; head.title.string=title+' · The Nolano Univers'; head.select_one('meta[name=description]')['content']=desc;head.select_one('link[rel=canonical]')['href']=base+route(l)
+           for a in head.select('link[hreflang]'):a['href']=base+route(a['hreflang'])
+           head.append(soup.new_tag('link',rel='stylesheet',href='/assets/nolano/eclipse.css'))
+           hp=guide.index('<body'); hs=guide.index('<header'); hm=guide.index('<main'); fstart=guide.index('<footer'); header=guide[hs:hm]; header=re.sub(r'(<option value=")(?:/(?:en|fr))?/documentacion/activar/("[^>]*>\s*(ES|EN|FR)\s*</option>)',lambda m:m[1]+route(m[3].lower())+m[2],header); assert all(route(i)+'"' in header for i in langs),l
+           header=re.sub(r'\saria-current="(?:page|location)"','',header)
+           fnew=root/route(l).strip('/')/'index.html'; fnew.parent.mkdir(parents=True,exist_ok=True); html=str(soup.html).split('>')[0]+' class="eclipse-page">'; fnew.write_text('<!doctype html>'+html+str(head)+guide[hp:hs]+header+f'<main id="contenido"><article class="wrap py-12 lg:py-16"><p class="label">{esc(kicker)}</p><h1 class="h-display mt-4">{esc(title)}</h1><p class="lede mt-5">{esc(desc)}</p><div class="mt-8">{emb}{fallback}</div></article></main>'+guide[fstart:])
+           for f in [*list((root/pre).glob('*.html')),*list((root/pre).glob('*/**/*.html'))]:
+            if not pre and f.relative_to(root).parts[0] in ('en','fr'):continue
+            s=f.read_text(); footer=re.search(r'<footer\b.*?</footer>',s,re.S)
+            if not footer:continue
+            foot=footer[0]; learn_re=r'(<nav aria-label="'+learn+r'"[^>]*>)(.*?)(</nav>)'; proj_re=r'(<nav aria-label="'+project+r'"[^>]*>)(.*?)(</nav>)'; match=re.search(learn_re,foot,re.S); proj=re.search(proj_re,foot,re.S)
+            if not (match and proj):continue
+            item_re=r'<li>\s*<a href="'+re.escape(yt)+r'"[^>]*>.*?</a>\s*</li>'; item=re.search(item_re,match[2],re.S); assert item, f
+            link=f'<li><a href="{route(l)}">{esc(label)}</a></li>'; foot=re.sub(learn_re,lambda m:m[1]+re.sub(item_re,lambda _:link,m[2],count=1,flags=re.S)+m[3],foot,flags=re.S);foot=re.sub(proj_re,lambda m:m[1]+re.sub(r'</ul>',lambda _:item[0]+'</ul>',m[2],count=1)+m[3],foot,flags=re.S)
+            f.write_text(s[:footer.start()]+foot+s[footer.end():])
+          css=root/'assets/nolano/eclipse.css';css.write_text('''html.eclipse-page{scrollbar-width:thin;scrollbar-color:#4e79c7 transparent}
+          @supports selector(::-webkit-scrollbar){html.eclipse-page{scrollbar-width:auto;scrollbar-color:auto}html.eclipse-page::-webkit-scrollbar{width:4px}html.eclipse-page::-webkit-scrollbar-thumb{background:#4e79c7;border-radius:3px}html.eclipse-page::-webkit-scrollbar-track{background:transparent}}
+          .eclipse-calculator{width:100%;height:max(43rem,76svh);border:1px solid var(--rule);background:var(--surface)}
+          @media(max-width:700px){.eclipse-calculator{height:max(37rem,83svh)}}
+          ''')
+          NOL_ECLIPSE_PY
       - name: Publish crawl discovery files and grounded page metadata
         shell: bash
         run: |
@@ -1061,6 +1099,19 @@ jobs:
           (root/'robots.txt').write_text('User-agent: *\nAllow: /\n\nSitemap: '+base+'/sitemap.xml\n')
           print('Sitemap:',len(urls),'URLs')
           NOL_SEO_PY
+      - name: Return Documentation navigation to the localized quick guide
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_MENUBACK_PY'
+          from pathlib import Path
+          import re,sys
+          r=Path(sys.argv[1]); count=0
+          for pre in ['','en','fr']:
+           href='/' +(pre+'/' if pre else '')
+           for f in (r/pre/'docs').rglob('index.html'):
+            s=f.read_text(); old=f'aria-current="location" href="{href}docs/"';new=f'href="{href}documentacion/"';assert s.count(old)==1,f; f.write_text(s.replace(old,new));count+=1
+          assert count==141,count
+          NOL_MENUBACK_PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
