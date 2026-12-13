@@ -1225,6 +1225,41 @@ jobs:
           assert n_cr == 168, n_cr
           print('nebula photo and credit replaced in', n_img, 'pages')
           NOL_PHOTO_PY
+      - name: Show the real YouTube thumbnail on the featured tutorial
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_THUMBS_PY'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          VID = '-E87RvY41H0'
+          IMG = ('<img class="player-poster" src="https://i.ytimg.com/vi/' + VID + '/mqdefault.jpg" '
+                 'srcset="https://i.ytimg.com/vi/' + VID + '/mqdefault.jpg 320w, https://i.ytimg.com/vi/' + VID + '/maxresdefault.jpg 1280w" '
+                 'sizes="(max-width:700px) 100vw, 60vw" alt="" loading="lazy" decoding="async" width="1280" height="720">')
+          CSS = ('\n/* YouTube poster behind the play button */\n'
+                 '.player-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}\n'
+                 '.player:has(.player-poster) .player-start{background:rgba(8,12,26,.55)}\n')
+          n = 0
+          for pre in ['', 'en', 'fr']:
+              f = (r / pre / 'tutoriales' / 'index.html') if pre else (r / 'tutoriales' / 'index.html')
+              s = f.read_text()
+              assert 'player-poster' not in s, f
+              anchor = '<div class="player" data-yt="' + VID + '"'
+              i = s.find(anchor)
+              assert i != -1, f
+              j = s.find('>', i) + 1
+              f.write_text(s[:j] + ' ' + IMG + s[j:])
+              n += 1
+          assert n == 3
+          css_done = 0
+          for f in sorted((r / 'assets').glob('activar.*.css')):
+              s = f.read_text()
+              if '.player-poster' not in s:
+                  f.write_text(s + CSS)
+              css_done += 1
+          assert css_done == 2, css_done
+          print('poster added to 3 tutorial pages, css in', css_done, 'files')
+          NOL_THUMBS_PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
