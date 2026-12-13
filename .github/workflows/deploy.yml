@@ -1141,6 +1141,90 @@ jobs:
           p.write_bytes(base64.b64decode(B64))
           print('asset written:', p)
           NOL_COFFEE_PY
+      - name: Apply a thin translucent blue scrollbar site-wide
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_SCROLLBAR_PY'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          CSS = "\n/* Global thin translucent blue scrollbar */\n:root,body,*{scrollbar-width:thin;scrollbar-color:rgba(78,121,199,.55) transparent}\n@supports selector(::-webkit-scrollbar){:root,body,*{scrollbar-width:auto;scrollbar-color:auto}::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:rgba(78,121,199,.55);border-radius:3px}::-webkit-scrollbar-track{background:transparent}}\n"
+          targets = sorted((r / 'assets').glob('activar.*.css')) + [r / 'assets' / 'nolano' / 'docs' / 'portal.css']
+          assert len(targets) == 3, targets
+          for f in targets:
+              s = f.read_text()
+              assert 'Global thin translucent blue scrollbar' not in s, f
+              f.write_text(s + CSS)
+              print('appended global scrollbar:', f.relative_to(r))
+          for rel in ['assets/nolano/eclipse.css', 'assets/nolano/docs/portal.css']:
+              f = r / rel
+              s = f.read_text()
+              assert s.count('#4e79c7') == 2, (rel, s.count('#4e79c7'))
+              f.write_text(s.replace('#4e79c7', 'rgba(78,121,199,.55)'))
+              print('translucent:', rel)
+          NOL_SCROLLBAR_PY
+      - name: Show the embedded eclipse calculator at full height
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_ECLIPSE_HEIGHT_PY'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          f = r / 'assets' / 'nolano' / 'eclipse.css'
+          s = f.read_text()
+          old1 = '.eclipse-calculator{width:100%;height:max(43rem,76svh);border:1px solid var(--rule);background:var(--surface)}'
+          new1 = '.eclipse-calculator{width:100%;height:2680px;border:1px solid var(--rule);background:var(--surface)}'
+          old2 = '@media(max-width:700px){.eclipse-calculator{height:max(37rem,83svh)}}'
+          new2 = '@media(max-width:700px){.eclipse-calculator{height:3100px}}'
+          assert s.count(old1) == 1 and s.count(old2) == 1, s[:400]
+          f.write_text(s.replace(old1, new1).replace(old2, new2))
+          print('eclipse iframe full height set')
+          NOL_ECLIPSE_HEIGHT_PY
+      - name: Swap the hero background to the sharp Hubble WFC3 Pillars
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in 1 2 3; do curl -sfL 'https://cdn.esahubble.org/archives/images/publicationjpg/heic1501a.jpg' -o /tmp/heic1501a.jpg && break || sleep 5; done
+          echo '3dfcd16bb0a6cf11fb09d51d81686156d3a23401deef335a2613f5689992ff20  /tmp/heic1501a.jpg' | sha256sum -c -
+          python3 -m venv /tmp/nol-venv
+          /tmp/nol-venv/bin/pip install --quiet pillow pillow-avif-plugin
+          /tmp/nol-venv/bin/python - public-site <<'NOL_PHOTO_PY'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          from PIL import Image
+          im = Image.open('/tmp/heic1501a.jpg')
+          assert im.size == (3835, 4000), im.size
+          side = 3835
+          top = (4000 - side) // 2
+          sq = im.crop((0, top, side, top + side))
+          sq.resize((2048, 2048), Image.LANCZOS).save(r / 'nebulosa-2048.avif', quality=55)
+          sq.resize((1024, 1024), Image.LANCZOS).save(r / 'nebulosa-1024.avif', quality=55)
+          sq.resize((1024, 1024), Image.LANCZOS).save(r / 'nebulosa-1024.jpg', quality=87, progressive=True, optimize=True)
+          for name, expect in [('nebulosa-2048.avif', (2048, 2048)), ('nebulosa-1024.avif', (1024, 1024)), ('nebulosa-1024.jpg', (1024, 1024))]:
+              chk = Image.open(r / name)
+              assert chk.size == expect, (name, chk.size)
+          print('nebula images encoded')
+          old_tag = '<img class="nebula" src="/nebulosa-900.jpg" alt="" width="900" height="900" decoding="async">'
+          new_tag = '<picture><source type="image/avif" srcset="/nebulosa-1024.avif 1024w, /nebulosa-2048.avif 2048w" sizes="min(120vmin,1100px)"><img class="nebula" src="/nebulosa-1024.jpg" alt="" width="1024" height="1024" decoding="async"></picture>'
+          old_cr = '(Webb) · NASA, ESA, CSA, STScI'
+          new_cr = '(Hubble WFC3) · NASA, ESA, STScI'
+          n_img = n_cr = 0
+          for f in r.rglob('*.html'):
+              s = f.read_text()
+              changed = False
+              if old_tag in s:
+                  assert s.count(old_tag) == 1, f
+                  s = s.replace(old_tag, new_tag); n_img += 1; changed = True
+              if old_cr in s:
+                  assert s.count(old_cr) == 1, f
+                  s = s.replace(old_cr, new_cr); n_cr += 1; changed = True
+              if changed:
+                  f.write_text(s)
+          assert n_img == 168, n_img
+          assert n_cr == 168, n_cr
+          print('nebula photo and credit replaced in', n_img, 'pages')
+          NOL_PHOTO_PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
