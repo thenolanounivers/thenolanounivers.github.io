@@ -38,6 +38,8 @@ jobs:
           PY
           test -f public-site/index.html
           test -f public-site/activacion/index.html
+          echo '68be65c2bd44e65f0f3b51d502a87b5318bf01d30304220de1e32b20675b3150  activacion-fallback.html' | sha256sum -c -
+          cp activacion-fallback.html public-site/activacion/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
