@@ -978,6 +978,89 @@ jobs:
           .docs-navbox>summary::after,.docs-outlinebox>summary::after{content:'›';font-size:1.15em;line-height:1;transform:rotate(0deg)}
           .docs-navbox[open]>summary::after,.docs-outlinebox[open]>summary::after{transform:rotate(90deg)}
           NOL_SCROLL_CSS
+      - name: Sort documentation release listings newest first
+        shell: bash
+        run: |
+          /tmp/nolano-doc-venv/bin/python - public-site <<'NOL_SORT_PY'
+          from pathlib import Path
+          import re,sys
+          from bs4 import BeautifulSoup
+          r=Path(sys.argv[1]); count=0
+          ver=r'href="(?:/(?:en|fr))?/docs/v(\d+(?:\.\d+){2})/"'
+          def sort(raw, pattern):
+           matches=list(re.finditer(pattern,raw,re.S)); assert matches
+           items=[m[0] for m in matches]; ids=[tuple(map(int,re.search(ver,s)[1].split('.'))) for s in items]; assert len(ids)==len(set(ids)); it=iter(v for _,v in sorted(zip(ids,items),reverse=True)); return re.sub(pattern,lambda _:next(it),raw,flags=re.S)
+          for pre in ['','en','fr']:
+           folder=r/pre/'docs'
+           for f in folder.rglob('index.html'):
+            t=f.read_text(); t,n=re.subn(r'(<ol class="mt-2 docs-release-nav"[^>]*>)(.*?)(</ol>)',lambda m:m[1]+sort(m[2],r'<li>.*?</li>')+m[3],t,flags=re.S); assert n==1,f
+            if f.parent==folder:
+             pat=r'<a class="toc-row" '+ver+r'>.*?</a>'; t=sort(t,pat)
+            if 'doc-updates' in t:
+             t=re.sub(r'(<section class="doc-updates">.*?<ul>)(.*?)(</ul></section>)',lambda m:m[1]+sort(m[2],r'<li>.*?</li>')+m[3],t,flags=re.S)
+            f.write_text(t); count+=1
+          assert count==141,count
+          NOL_SORT_PY
+      - name: Publish crawl discovery files and grounded page metadata
+        shell: bash
+        run: |
+          /tmp/nolano-doc-venv/bin/python - public-site <<'NOL_SEO_PY'
+          from html import escape
+          from pathlib import Path
+          from urllib.parse import quote,unquote,urljoin,urlsplit
+          from xml.etree import ElementTree as ET
+          import json,re,sys
+          from bs4 import BeautifulSoup
+          root=Path(sys.argv[1]); base='https://thenolanounivers.github.io'; langs=('es','en','fr'); ns='http://www.sitemaps.org/schemas/sitemap/0.9'; ET.register_namespace('',ns)
+          texts={
+          'es':('Nolano: astronomía de observación para Windows','Guía rápida de Nolano: instalar, activar y empezar','Tutoriales y manuales de Nolano','Instala Nolano en Windows 10 u 11 de 64 bits. Consulta los requisitos, dónde descargar el instalador y cómo ejecutarlo.','es_ES','Captura de Nolano con los horarios del cielo para un observatorio.'),
+          'en':('Nolano: observational astronomy for Windows','Nolano quick start: install, activate and get started','Nolano tutorials and manuals','Install Nolano on 64-bit Windows 10 or 11. Check the requirements, where to get the installer and how to run it.','en_US','Nolano screenshot showing sky event times for an observatory.'),
+          'fr':('Nolano : astronomie d’observation sous Windows','Guide de démarrage Nolano : installer, activer et commencer','Tutoriels et manuels de Nolano','Installez Nolano sous Windows 10 ou 11 en 64 bits. Vérifiez les prérequis, où télécharger le programme d’installation et comment le lancer.','fr_FR','Capture de Nolano montrant les horaires des événements du ciel pour un observatoire.')}
+          def canon(p):
+           tags=p.head.select('link[rel~=canonical]');return tags[0].get('href') if len(tags)==1 else None
+          def blocked(p):
+           for tag in p.head.find_all('meta'):
+            names={x.strip().lower() for x in tag.get('name','').split(',')}
+            if names&{'robots','googlebot'} and set(re.findall(r'[a-z]+',tag.get('content','').lower()))&{'noindex','none'}:return True
+           return False
+          def desc(p):
+           x=p.head.select_one('meta[name=description]'); return x.get('content') if x else None
+          def change(s,pattern,t):
+           s,n=re.subn(pattern,lambda m:m[1]+escape(t,quote=True)+m[2],s,flags=re.S,count=1);assert n==1,pattern;return s
+          activation_titles={'es':'Solicitar la clave de activación de Nolano','en':'Request a Nolano activation key','fr':'Demander une clé d’activation Nolano'}
+          for l in langs:
+           pre=Path('') if l=='es' else Path(l); home_title,guide,tut,install,locale,alt=texts[l]
+           for path,newtitle,newdesc in [('',home_title,None),('documentacion',guide,None),('tutoriales',tut,None),('activacion',activation_titles[l],None),('documentacion/instalar',None,install)]:
+            f=root/pre/path/'index.html';s=f.read_text();
+            if newtitle:s=change(s,r'(<title>)[^<]*(</title>)',newtitle+' · The Nolano Univers')
+            if newdesc:s=change(s,r'(<meta name="description" content=")[^"]*(")',newdesc)
+            if not path:
+             p=BeautifulSoup(s,'html.parser'); ca=canon(p); de=desc(p); assert ca and de and not blocked(p),f
+             dl=next(a for a in p.select('main a[href]') if urlsplit(a['href']).path.endswith('Instalador.exe')); du=urljoin(ca,dl['href']); ver=re.search(r'(?<![\w.])\d+\.\d+\.\d+(?=\s+Instalador\.exe$)',unquote(urlsplit(du).path))[0]; assert urlsplit(du).netloc in {'thenolanounivers.github.io','francisastronomo-g05.github.io'},du
+             assert not p.select('meta[property^="og:"],script[type="application/ld+json"]'),f
+             og={'og:type':'website','og:site_name':'The Nolano Univers','og:title':p.title.get_text(strip=True),'og:description':de,'og:url':ca,'og:image':base+'/hero.webp','og:image:alt':alt,'og:locale':locale}
+             extra=''.join(f'<meta property="{k}" content="{escape(v,quote=True)}">' for k,v in og.items())+'<meta name="twitter:card" content="summary_large_image">'
+             data={'@context':'https://schema.org','@type':'SoftwareApplication','name':'The Nolano Univers','alternateName':'Nolano','url':ca,'description':de,'operatingSystem':'Windows 10, Windows 11 (64-bit)','inLanguage':l,'isAccessibleForFree':True,'offers':{'@type':'Offer','price':'0','priceCurrency':'EUR'},'softwareVersion':ver,'downloadUrl':du,'author':{'@type':'Person','name':'Fco. Manuel Santos Álamo'}}
+             extra+='<script type="application/ld+json">'+json.dumps(data,ensure_ascii=False).replace('<','\\u003c')+'</script>'; s=s.replace('</head>',extra+'</head>',1)
+            f.write_text(s)
+           for f in (root/pre/'docs').glob('*/index.html'):
+            s=f.read_text(); p=BeautifulSoup(s,'html.parser'); lead=p.select_one('article .lede'); slug=f.parent.name
+            if not lead or slug.startswith('v20.') or slug=='curve-guide':continue
+            f.write_text(change(s,r'(<meta name="description" content=")[^"]*(")',lead.get_text(' ',strip=True)))
+          urls=[]; skipped=[]
+          for f in sorted(root.rglob('index.html')):
+           rel=f.parent.relative_to(root).as_posix(); loc=base+('/' if rel=='.' else '/'+quote(rel,safe='/')+'/'); p=BeautifulSoup(f.read_text(),'html.parser');
+           if not p.head or blocked(p) or canon(p)!=loc or p.head.select_one('meta[http-equiv~="refresh" i]'):
+            skipped.append((rel,'not an indexable self-canonical page'));continue
+           urls.append(loc)
+          for a,b in skipped: print('excluded:',a,b)
+          assert base+'/' in urls and base+'/docs/' in urls and len(urls)==len(set(urls)) and len(urls)>=162
+          xml=ET.Element(f'{{{ns}}}urlset')
+          for u in urls: ET.SubElement(ET.SubElement(xml,f'{{{ns}}}url'),f'{{{ns}}}loc').text=u
+          ET.indent(xml); ET.ElementTree(xml).write(root/'sitemap.xml', encoding='utf-8', xml_declaration=True)
+          (root/'robots.txt').write_text('User-agent: *\nAllow: /\n\nSitemap: '+base+'/sitemap.xml\n')
+          print('Sitemap:',len(urls),'URLs')
+          NOL_SEO_PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
