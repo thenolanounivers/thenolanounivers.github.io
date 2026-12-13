@@ -1,0 +1,46 @@
+name: Publish checked Nolano site
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check and build the static artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat site-0[0-4].b64 | base64 --decode > /tmp/nolano.zip
+          echo '05593ceea880f9e49adf8fb8f245e8aca4f1a39b7f83420056f75850e695f9dc  /tmp/nolano.zip' | sha256sum -c -
+          unzip -q /tmp/nolano.zip -d public-site
+          python3 - <<'PY'
+          import hashlib, json, pathlib, urllib.request
+          base = 'https://francisastronomo-g05.github.io/the-nolano-univers/'
+          for name, expected in json.loads(pathlib.Path('assets-hashes.json').read_text()).items():
+              path = pathlib.Path('public-site', name)
+              path.parent.mkdir(parents=True, exist_ok=True)
+              with urllib.request.urlopen(base+name, timeout=15) as response:
+                  content = response.read()
+              assert hashlib.sha256(content).hexdigest() == expected, name
+              path.write_bytes(content)
+          PY
+          test -f public-site/index.html
+          test -f public-site/activacion/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public-site
+      - id: deployment
+        uses: actions/deploy-pages@v4
