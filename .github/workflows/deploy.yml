@@ -40,6 +40,8 @@ jobs:
           test -f public-site/activacion/index.html
           echo '68be65c2bd44e65f0f3b51d502a87b5318bf01d30304220de1e32b20675b3150  activacion-fallback.html' | sha256sum -c -
           cp activacion-fallback.html public-site/activacion/index.html
+          find public-site -type f -name '*.html' -exec sed -i 's/<meta name="robots" content="noindex,nofollow">/<meta name="robots" content="index,follow">/g' {} +
+          ! grep -lr 'content="noindex,nofollow"' public-site --include='*.html'
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
