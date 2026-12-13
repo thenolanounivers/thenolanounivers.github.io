@@ -1369,6 +1369,24 @@ jobs:
           assert k == 2
           print('lightbox mac bar added to', n, 'pages, css in', k, 'files')
           NOL_LIGHTBOX_PY
+      - name: Center the hero nebula vertically on small screens
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_NEBULA_MOBILE_PY'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          CSS = ("\n/* Nebula sits lower, vertically centered on small screens */\n"
+                 "@media(max-width:767px){.bgfx .nebula{top:20vh}}\n")
+          n = 0
+          for css in sorted((r / 'assets').glob('activar.*.css')) + [r / 'assets' / 'nolano' / 'docs' / 'portal.css']:
+              s = css.read_text()
+              assert 'top:20vh' not in s, css
+              css.write_text(s + CSS)
+              n += 1
+          assert n == 3
+          print('mobile nebula position added to', n, 'css files')
+          NOL_NEBULA_MOBILE_PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
