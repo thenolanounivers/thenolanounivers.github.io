@@ -915,6 +915,20 @@ jobs:
           /* Keep the window outline; remove only the divider between bar and image. */
           html[data-theme] body:has(.moon-home) main .mac-bar{border-bottom:0}
           MAC_SEAM_CSS
+      - name: Set first-visit theme to dark without overriding saved choices
+        shell: bash
+        run: |
+          python3 - public-site <<'DEFAULT_DARK_PY'
+          from pathlib import Path
+          import sys
+          r=Path(sys.argv[1]); old="matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'"; count=0
+          for f in r.rglob('*.html'):
+           t=f.read_text(); hits=t.count(old)
+           if hits:
+            assert hits==1 and "localStorage.getItem('nolano-theme')" in t,f
+            f.write_text(t.replace(old,"'dark'")); count+=1
+          assert count==165,count
+          DEFAULT_DARK_PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
