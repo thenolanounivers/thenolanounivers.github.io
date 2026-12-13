@@ -1440,6 +1440,131 @@ jobs:
           assert k == 2
           print('lightbox seam removed in', k, 'css files')
           NOL_LIGHTBOX3_PY
+      - name: Add the post-donation thank-you pages (ES/EN/FR)
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_GRACIAS_PY'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          WORKER = 'https://nolano-gracias.francisastronomo.workers.dev'
+          FORM = r'''          <main id="contenido"><article class="wrap py-12 lg:py-16" style="max-width:46rem"><p class="label">@@label@@</p><h1 class="h-display mt-4">@@h1@@</h1><p class="lede mt-5">@@lede@@</p>
+          <div class="mt-8" style="border:1px solid var(--rule);border-radius:12px;background:var(--surface);padding:1.25rem">
+          <label class="label" for="nx-code" style="display:block">@@code_label@@</label>
+          <div class="mt-2" style="display:flex;gap:.6rem;flex-wrap:wrap">
+          <input id="nx-code" type="text" autocomplete="off" spellcheck="false" placeholder="@@code_placeholder@@" style="flex:1;min-width:14rem;font:inherit;font-family:ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:6px;padding:.55rem .7rem">
+          <button id="nx-go" class="btn" type="button" style="height:auto;padding:.55rem 1.1rem">@@btn@@</button>
+          </div>
+          <p class="note mt-2" id="nx-status" role="status"></p>
+          <div id="nx-result" style="display:none;margin-top:1rem;border-top:1px solid var(--rule);padding-top:1rem">
+          <p class="label">@@key_label@@</p>
+          <div class="mt-2" style="display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
+          <code id="nx-key" style="font-size:1.05rem;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:.55rem .7rem;letter-spacing:.04em"></code>
+          <button id="nx-copy" class="btn btn--quiet" type="button" style="height:auto;padding:.45rem .9rem">@@copy@@</button>
+          </div>
+          </div>
+          </div>
+          <ul class="mt-6 note" style="padding-left:1.1rem;display:grid;gap:.35rem">@@notes@@</ul>
+          </article></main>'''
+          JS = r'''          <script>(function(){
+          var WORKER='@@worker@@';
+          var s=new URLSearchParams(location.search).get('s')||'';
+          var code=document.getElementById('nx-code'),go=document.getElementById('nx-go'),st=document.getElementById('nx-status'),res=document.getElementById('nx-result'),key=document.getElementById('nx-key'),cp=document.getElementById('nx-copy');
+          function err(m){st.textContent=m;res.style.display='none'}
+          if(!s){err('@@err_session@@');go.disabled=true}
+          go.addEventListener('click',function(){
+          var c=code.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+          if(c.indexOf('NSXPC')===0)c=c.slice(5);
+          if(!/^[A-Z2-7]{26}$/.test(c)){err('@@err_code@@');return}
+          go.disabled=true;st.textContent='@@checking@@';res.style.display='none';
+          fetch(WORKER+'/api/key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({s:s,c:c})})
+          .then(function(r){return r.json().catch(function(){return{}}).then(function(d){
+          if(r.ok&&d.key){st.textContent='';key.textContent=d.key;res.style.display='block';return}
+          go.disabled=false;
+          err({unpaid:'@@err_unpaid@@',used:'@@err_used@@',limit:'@@err_limit@@',session:'@@err_session@@',code:'@@err_code@@'}[d.error]||'@@err_net@@');
+          })})
+          .catch(function(){go.disabled=false;err('@@err_net@@')});
+          });
+          cp.addEventListener('click',function(){if(navigator.clipboard)navigator.clipboard.writeText(key.textContent);cp.textContent='@@copied@@';setTimeout(function(){cp.textContent='@@copy@@'},1500)});
+          })();</script>'''.replace('@@worker@@', WORKER)
+          CONTENT = {
+           '': {'title': 'Gracias por apoyar Nolano · The Nolano Univers', 'label':'Aporte recibido','h1':'Gracias por apoyar Nolano.','lede':'Tu aporte ya está confirmado. Para activar tu copia de Nolano al momento, escribe el código que muestra el programa en tu PC (empieza por NSX-PC-) y recibirás tu clave de activación aquí mismo.','code_label':'Tu código de Nolano','code_placeholder':'NSX-PC-…','btn':'Obtener mi clave','checking':'Comprobando el pago con Stripe…','key_label':'Tu clave de activación','copy':'Copiar clave','copied':'Copiada','err_session':'Esta página se abre automáticamente al completar el aporte. Si has llegado sin pagar, no hay clave que mostrar.','err_code':'Ese código no parece válido: copia el código completo del programa, empieza por NSX-PC-.','err_unpaid':'Stripe no confirma ningún pago para este enlace. Si acabas de pagar, espera un minuto y vuelve a intentarlo.','err_used':'Este aporte ya generó su clave para otro código (una clave por aporte).','err_limit':'Demasiados intentos. Espera un rato y vuelve a intentarlo.','err_net':'No se ha podido completar la comprobación. Revisa tu conexión e inténtalo de nuevo.','notes':['Una clave por aporte, generada solo después de confirmar el pago con Stripe.','El código es de tu PC y la clave solo sirve para ese equipo.','Nada de esto se guarda en tu navegador: la clave se genera en el servidor y se muestra una sola vez.','La activación normal sigue siendo gratuita como siempre; esta página es el camino rápido para quien apoya el proyecto.']},
+           'en': {'title': 'Thank you for supporting Nolano · The Nolano Univers', 'label':'Contribution received','h1':'Thank you for supporting Nolano.','lede':'Your contribution is confirmed. To activate your copy of Nolano right away, type the code the program shows on your PC (it starts with NSX-PC-) and your activation key will appear here.','code_label':'Your Nolano code','code_placeholder':'NSX-PC-…','btn':'Get my key','checking':'Checking the payment with Stripe…','key_label':'Your activation key','copy':'Copy key','copied':'Copied','err_session':'This page opens automatically once the contribution is completed. If you arrived without paying, there is no key to show.','err_code':'That code does not look valid: copy the full code from the program, it starts with NSX-PC-.','err_unpaid':'Stripe does not confirm any payment for this link. If you just paid, wait a minute and try again.','err_used':'This contribution already generated its key for another code (one key per contribution).','err_limit':'Too many attempts. Wait a while and try again.','err_net':'The check could not be completed. Check your connection and try again.','notes':['One key per contribution, generated only after the payment is confirmed with Stripe.','The code belongs to your PC and the key only works on that machine.','Nothing is stored in your browser: the key is generated on the server and shown once.','Normal activation is still free as always; this page is the fast path for supporters.']},
+           'fr': {'title': 'Merci de soutenir Nolano · The Nolano Univers', 'label':'Contribution reçue','h1':'Merci de soutenir Nolano.','lede':'Votre contribution est confirmée. Pour activer votre copie de Nolano aussitôt, saisissez le code affiché par le programme sur votre PC (il commence par NSX-PC-) et votre clé d’activation apparaîtra ici.','code_label':'Votre code Nolano','code_placeholder':'NSX-PC-…','btn':'Obtenir ma clé','checking':'Vérification du paiement auprès de Stripe…','key_label':'Votre clé d’activation','copy':'Copier la clé','copied':'Copiée','err_session':'Cette page s’ouvre automatiquement une fois la contribution terminée. Sans paiement, il n’y a aucune clé à afficher.','err_code':'Ce code ne semble pas valide : copiez le code complet du programme, il commence par NSX-PC-.','err_unpaid':'Stripe ne confirme aucun paiement pour ce lien. Si vous venez de payer, attendez une minute et réessayez.','err_used':'Cette contribution a déjà généré sa clé pour un autre code (une clé par contribution).','err_limit':'Trop de tentatives. Patientez un moment et réessayez.','err_net':'La vérification n’a pas pu aboutir. Vérifiez votre connexion et réessayez.','notes':['Une clé par contribution, générée seulement après confirmation du paiement auprès de Stripe.','Le code appartient à votre PC et la clé ne fonctionne que sur cette machine.','Rien n’est conservé dans votre navigateur : la clé est générée sur le serveur et affichée une seule fois.','L’activation normale reste gratuite comme toujours ; cette page est le chemin rapide pour les soutiens.']},
+          }
+          for pre, t in CONTENT.items():
+              src = r / (pre + '/eclipse/index.html' if pre else 'eclipse/index.html')
+              s = src.read_text()
+              i = s.find('<main'); j = s.find('</main>') + len('</main>')
+              assert i > 0 and j > i, pre
+              notes = ''.join('<li>' + n + '</li>' for n in t['notes'])
+              form, jsx = FORM, JS
+              for k, v in t.items():
+                  if k not in ('notes', 'title'):
+                      form = form.replace('@@' + k + '@@', v)
+                      jsx = jsx.replace('@@' + k + '@@', v)
+              form = form.replace('@@notes@@', notes)
+              assert '@@' not in form and '@@' not in jsx, pre
+              s = s[:i] + form + s[j:]
+              s = s.replace('</body>', jsx + '</body>', 1)
+              import re as _re
+              s = _re.sub(r'<title>[^<]*</title>', '<title>' + t['title'] + '</title>', s, count=1)
+              s = s.replace('</head>', '<meta name="robots" content="noindex,nofollow"></head>', 1)
+              s = s.replace('value="/eclipse/" selected', 'value="/gracias/" selected')
+              s = s.replace('value="/en/eclipse/"', 'value="/en/gracias/"').replace('value="/fr/eclipse/"', 'value="/fr/gracias/"')
+              dest = r / (pre + '/gracias' if pre else 'gracias')
+              dest.mkdir(parents=True, exist_ok=True)
+              (dest / 'index.html').write_text(s)
+          print('gracias pages written for es/en/fr, worker', WORKER)
+          NOL_GRACIAS_PY
+      - name: Update the donation note text (instant activation when donating)
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_COFFEE_TEXT_PY'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          OLD = {'index.html': 'Cantidad sugerida. Donación opcional: la descarga y la activación no cambian.',
+                 'en/index.html': 'Suggested amount. Optional donation: the download and activation stay the same.',
+                 'fr/index.html': 'Montant suggéré. Don facultatif : le téléchargement et l’activation ne changent pas.'}
+          NEW = {'index.html': 'Cantidad sugerida. Si donas, la activación es instantánea; si no, sigue siendo gratuita con el proceso manual.',
+                 'en/index.html': 'Suggested amount. If you donate, activation is instant; if not, it stays free with the manual process.',
+                 'fr/index.html': 'Montant suggéré. Si vous faites un don, l’activation est immédiate ; sinon, elle reste gratuite avec le processus manuel.'}
+          for page, old in OLD.items():
+              f = r / page
+              s = f.read_text()
+              assert s.count(old) == 1, page
+              f.write_text(s.replace(old, NEW[page], 1))
+          print('donation note updated on 3 home pages')
+          LABEL = {'index.html': ('5 € sugeridos', '5€ sugeridos'),
+                   'fr/index.html': ('5 € suggérés', '5€ suggérés')}
+          for page, (old, new) in LABEL.items():
+              f = r / page
+              s = f.read_text()
+              assert old in s, page
+              f.write_text(s.replace(old, new))
+          print('coffee button labels: 5 € -> 5€ on ES and FR home')
+          NOL_COFFEE_TEXT_PY
+      - name: Add the instant-activation donation alternative to the activation pages
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_ACTIVA_DON_PY'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          LINK = 'https://buy.stripe.com/14AfZiddd9kcbxz2YAdEs00'
+          BLOCK = {
+           'activacion/index.html': ('<p class="label">Alternativa</p>', '<div class="mb-10"> <p class="label">Con un aporte</p> <h2 class="h-section mt-3">Por donación, al instante.</h2> <p class="mt-1">Si apoyas el proyecto (5€ sugeridos, tú eliges la cantidad), tras el pago se abre una página: escribes tu código <code>NSX-PC-</code> y recibes la clave al instante, sin esperar al proceso manual.</p> <p class="mt-4"><a class="btn btn--sm" href="' + LINK + '">Apoyar y activar al momento</a></p> </div> '),
+           'en/activacion/index.html': ('<p class="label">Alternative</p>', '<div class="mb-10"> <p class="label">With a contribution</p> <h2 class="h-section mt-3">By donation, instantly.</h2> <p class="mt-1">If you support the project (€5 suggested, you choose the amount), the payment opens a page: enter your <code>NSX-PC-</code> code and get your key instantly, without waiting for the manual process.</p> <p class="mt-4"><a class="btn btn--sm" href="' + LINK + '">Support and activate now</a></p> </div> '),
+           'fr/activacion/index.html': ('<p class="label">Autre possibilité</p>', '<div class="mb-10"> <p class="label">Avec une contribution</p> <h2 class="h-section mt-3">Par don, immédiatement.</h2> <p class="mt-1">Si vous soutenez le projet (5€ suggérés, vous choisissez le montant), le paiement ouvre une page : saisissez votre code <code>NSX-PC-</code> et recevez votre clé immédiatement, sans attendre le processus manuel.</p> <p class="mt-4"><a class="btn btn--sm" href="' + LINK + '">Soutenir et activer aussitôt</a></p> </div> '),
+          }
+          for page, (anchor, block) in BLOCK.items():
+              f = r / page
+              s = f.read_text()
+              assert s.count(anchor) == 1, page
+              f.write_text(s.replace(anchor, block + anchor, 1))
+          print('donation alternative added to 3 activation pages')
+          NOL_ACTIVA_DON_PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
