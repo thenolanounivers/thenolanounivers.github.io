@@ -79,6 +79,89 @@ jobs:
           new='<h2>Solicita la activación</h2> <p>Abre el <a href="/activacion/">formulario de activación</a>, introduce tu correo y pega el código completo de tu equipo (<code>NSX-PC-</code>). El mensaje es opcional.</p> <p>Si el formulario no funciona o prefieres escribir por correo, envía tu solicitud a '+mail[0]+' e incluye el código completo. En cualquiera de las dos vías, no envíes contraseñas ni otros datos privados.</p> <h2>Recibe tu clave</h2> <p>Una persona revisará tu solicitud. La activación no es automática: si se concede, recibirás la clave por correo.</p>'
           guide.write_text(page[:section.start()]+new+page[section.end():])
           PY
+          python3 - public-site <<'MOON_PY'
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1]);old='<i class="hole"></i>';new=old+'<span class="moon-sphere"><canvas data-nolano-moon width="128" height="128"></canvas></span>'
+          credit=' · Textura lunar: <a href="https://svs.gsfc.nasa.gov/4720/">NASA Scientific Visualization Studio</a>'
+          changed=0
+          for file in root.rglob('*.html'):
+            page=file.read_text()
+            if old not in page:continue
+            assert page.count(old)==1 and page.count('</head>')==1 and page.count('STScI · CC BY 4.0')==1
+            page=page.replace(old,new).replace('</head>','<link rel="stylesheet" href="/assets/nolano/moon.css"><script defer src="/assets/nolano/moon.js"></script></head>')
+            if file==root/"index.html":page=page.replace('<main id="contenido">','<main id="contenido" class="moon-home">',1)
+            page=page.replace('STScI · CC BY 4.0','STScI · CC BY 4.0'+credit)
+            file.write_text(page);changed+=1
+          assert changed==8,changed
+
+          import urllib.request, hashlib, tarfile, io, gzip, base64
+          target=root/'assets'/'nolano'
+          target.mkdir(parents=True,exist_ok=True)
+          def checked(url,expected):
+            with urllib.request.urlopen(url,timeout=25) as reply: data=reply.read()
+            assert hashlib.sha256(data).hexdigest()==expected,url
+            return data
+          texture=checked('https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_1k.jpg','b246064f217f8d479df78c49c7c8595a8f5fbda008a72fd539978d2e121e0109')
+          (target/'moon-lroc.jpg').write_bytes(texture)
+          archive=checked('https://registry.npmjs.org/astronomy-engine/-/astronomy-engine-2.1.19.tgz','605e9e9ebd0a364f1c5b556f10c1f163e4b8aa63b97ada1ab72e960d73189cdd')
+          with tarfile.open(fileobj=io.BytesIO(archive),mode='r:gz') as bundle:
+            astronomy=bundle.extractfile('package/astronomy.browser.min.js').read()
+          assert b'MIT License' in astronomy
+          packed=(
+            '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'
+            'q9mU5ffmyFH1N6TExiIhGgAA'
+          )
+          (target/'moon.js').write_bytes(astronomy+b'\n;\n'+gzip.decompress(base64.b64decode(packed)))
+          packed=(
+            'H4sIAAAAAAAC/51TTWvcMBC951eIhMBuiBzvsh+NTCHHQg899Fh6kKWxpa4+jCTvB2b/e8f2eklKS0I9GI0t6b3Re6OnB/IVoCFx'
+            'dyLamNZqx5P2jlT6CJIclDZAksIXjqkNOLbBRXLQSZEogjcmIw9PN1lZV0eS8br9BcEzxeMss947GhsFAeYdd9oOwMx5B0XQtUqM'
+            'bvfIVyTfMPppr4qDlkkx/DXb5v3M4+Y5b47z8wT/CrHTLkJiy819IXVsDD+xOmhZYCaA6gQ2MgEuQSj8HkJl/IEpLSW4QkdvxlLG'
+            'DP6GTwR3ex67Cbw0XuwuBS7y/L5QMBxhyEsfJAQauNRtZOv8/nzzYkFqPrP8SMdN280Wj9K9K1QvxmqNYlwkWjwPGl2Zhy/fcKHT'
+            'iWXL9fnK1QSoIEQaQLYCJLX+ojcdZ8AJxH+JbdP4kOLsaglN2oLRDtjo6Gw+7951lKB6swzlEY9Z0mIXX3sctKtp3ymkh+WBlD6p'
+            '4t+EwftEBonRbDzR0wP54i00vIa+ywBcVLiiCtwCIw7aFLh5JGiflsRy8e07jenUd6r3puRh6MnSy9OruhUCznGxdmg0F2iL694a'
+            't1g0x8lL4Y0P7G61xNie38NCyq7kYlcH3zrJ7vpdy01xAZH4QD4hoxTJW4Zcl/rvVhuMcuqoZbYKYD9COSZJJwPdSKUdeqPT+UYl'
+            'a35InjjFu2vh863psW9/ko+Lcim+3GLw/0f8UxrsxKrKJ2lWC4z1W2kmZlFi4OX8DWvbQMqjBAAA'
+          )
+          (target/'moon.css').write_bytes(gzip.decompress(base64.b64decode(packed)))
+          MOON_PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
