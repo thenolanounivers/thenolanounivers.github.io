@@ -67,6 +67,17 @@ jobs:
           assert 'Manuales en PDF' in row and 'Consulta el manual' in row
           assert 'id="manuales"' in (root/'tutoriales/index.html').read_text()
           docs.write_text(page[:match.end()]+row+page[match.end():])
+          guide=root/'documentacion/activar/index.html'
+          page=guide.read_text()
+          old='La activación se solicita por correo con el código que genera Nolano para tu equipo.'
+          assert page.count(old)==2
+          page=page.replace(old,'Solicita la activación con el código que genera Nolano para tu equipo. Puedes usar el formulario o, si lo prefieres, escribir por correo.')
+          section=re.search(r'<h2>Solicita la activación</h2>\s*<p>.*?</p>\s*<p class="note">.*?</p>',page,re.S)
+          assert section
+          mail=re.search(r'<a href="mailto:[^"]+">[^<]+</a>',section[0])
+          assert mail and mail[0] in (root/'activacion/index.html').read_text()
+          new='<h2>Solicita la activación</h2> <p>Abre el <a href="/activacion/">formulario de activación</a>, introduce tu correo y pega el código completo de tu equipo (<code>NSX-PC-</code>). El mensaje es opcional.</p> <p>Si el formulario no funciona o prefieres escribir por correo, envía tu solicitud a '+mail[0]+' e incluye el código completo. En cualquiera de las dos vías, no envíes contraseñas ni otros datos privados.</p> <h2>Recibe tu clave</h2> <p>Una persona revisará tu solicitud. La activación no es automática: si se concede, recibirás la clave por correo.</p>'
+          guide.write_text(page[:section.start()]+new+page[section.end():])
           PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
