@@ -151,14 +151,14 @@ jobs:
           )
           (target/'moon.js').write_bytes(astronomy+b'\n;\n'+gzip.decompress(base64.b64decode(packed)))
           packed=(
-            'H4sIAAAAAAAC/51TTWvcMBC951eIhMBuiBzvsh+NTCHHQg899Fh6kKWxpa4+jCTvB2b/e8f2eklKS0I9GI0t6b3Re6OnB/IVoCFx'
-            'dyLamNZqx5P2jlT6CJIclDZAksIXjqkNOLbBRXLQSZEogjcmIw9PN1lZV0eS8br9BcEzxeMss947GhsFAeYdd9oOwMx5B0XQtUqM'
-            'bvfIVyTfMPppr4qDlkkx/DXb5v3M4+Y5b47z8wT/CrHTLkJiy819IXVsDD+xOmhZYCaA6gQ2MgEuQSj8HkJl/IEpLSW4QkdvxlLG'
-            'DP6GTwR3ex67Cbw0XuwuBS7y/L5QMBxhyEsfJAQauNRtZOv8/nzzYkFqPrP8SMdN280Wj9K9K1QvxmqNYlwkWjwPGl2Zhy/fcKHT'
-            'iWXL9fnK1QSoIEQaQLYCJLX+ojcdZ8AJxH+JbdP4kOLsaglN2oLRDtjo6Gw+7951lKB6swzlEY9Z0mIXX3sctKtp3ymkh+WBlD6p'
-            '4t+EwftEBonRbDzR0wP54i00vIa+ywBcVLiiCtwCIw7aFLh5JGiflsRy8e07jenUd6r3puRh6MnSy9OruhUCznGxdmg0F2iL694a'
-            't1g0x8lL4Y0P7G61xNie38NCyq7kYlcH3zrJ7vpdy01xAZH4QD4hoxTJW4Zcl/rvVhuMcuqoZbYKYD9COSZJJwPdSKUdeqPT+UYl'
-            'a35InjjFu2vh863psW9/ko+Lcim+3GLw/0f8UxrsxKrKJ2lWC4z1W2kmZlFi4OX8DWvbQMqjBAAA'
+            'H4sIAAAAAAAC/51TTW+bQBC951esYlmyo0Bs5Njpoko5Vuqhhx6rHpbdAabeD7S7xLaQ/3sHMFESpUpURogBdt+beW/27oZ9B2hY'
+            '2J8Yat0atCKis6zEIyh2qFEDizXdcIytp2frbWAHjDUL0jutU3Zzd5UWVXlkqajaP+Adr0VYpMY5m4SmBg/LTlg0AzC3zkLusaoj'
+            'T7LNExHm0TX8fjXPoxc2aBGBr1jSfzigijWnJYsv237l7cN21RyX54nvBUWHNkDk2XaeKwyNFideeVQ5ZRISjGACl2Aj+Nw9gS+1'
+            'O/AalQKbY3B6rG3M4D18JoV9EqGbwAvt5P5S4HpFtdYw9DTkhfMKfOKFwjb0rZ2vHg0oFAsjjsm4abfdUSvdh8oN4mTzN5JNxA/D'
+            'm2uExHjiaXZ/fqZqPJTgQ+JBtRJUYtxF/2T8A1YS/GNom8b5GBbPFiURDWi0wEeHF8tl96HDjMRbpKSOvE0jyn146blHWyX95LAe'
+            'VnhWuFjn/yb0zkU2KExeU0d3N+ybM9CICvqpA7ChphWlFwY4s9DS5OhbRu6hYkbIHz+TEE/95DqnC+GHGS2cOr2ouybAJS1GSz4L'
+            'Sa7Y7rVv63VznKyUTjvPZ5uMYnf+CIsou0LIfeVdaxWf9buybX4BUXTBakImKaIznLgu9c82W4piGqjMg/kM4ZhEjBq6kQgtOYPx'
+            'fFVHo38pEUVCJ9nA12vdI1//Zp+X5FJ6saMQ/4/4Vhiaw7JcTcJs1hT3r4WZmGVBQSfzL5mWG2yxBAAA'
           )
           (target/'moon.css').write_bytes(gzip.decompress(base64.b64decode(packed)))
           MOON_PY
