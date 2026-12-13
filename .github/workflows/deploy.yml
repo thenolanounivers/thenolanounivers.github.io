@@ -1260,6 +1260,115 @@ jobs:
           assert css_done == 2, css_done
           print('poster added to 3 tutorial pages, css in', css_done, 'files')
           NOL_THUMBS_PY
+      - name: Add a subtle scroll zoom to the hero nebula
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_ZOOM_PY'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          JS = ("\n;(function(){var n=document.querySelector('.bgfx .nebula');if(!n)return;"
+                "if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;var pending=false;"
+                "function up(){pending=false;var h=document.documentElement;var m=h.scrollHeight-h.clientHeight;"
+                "var p=m>0?Math.min(1,(h.scrollTop||0)/m):0;n.style.setProperty('--nebula-zoom',(1+p*0.06).toFixed(4))}"
+                "addEventListener('scroll',function(){if(!pending){pending=true;requestAnimationFrame(up)}},{passive:true});up()})();\n")
+          CSS = ("\n/* Subtle nebula zoom on scroll */\n"
+                 ".bgfx .nebula{scale:var(--nebula-zoom,1);transform-origin:70% 25%}\n")
+          f = r / 'assets' / 'nolano' / 'moon.js'
+          s = f.read_text()
+          assert '--nebula-zoom' not in s
+          f.write_text(s + JS)
+          n = 0
+          for css in sorted((r / 'assets').glob('activar.*.css')) + [r / 'assets' / 'nolano' / 'docs' / 'portal.css']:
+              s = css.read_text()
+              assert '--nebula-zoom' not in s, css
+              css.write_text(s + CSS)
+              n += 1
+          assert n == 3
+          print('nebula scroll zoom added (moon.js +', n, 'css files)')
+          NOL_ZOOM_PY
+      - name: Add the maintenance note to the donation button
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_COFFEE_TIP_PY'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          TIPS = {
+           '': ('Invítame a un café · 5 € sugeridos', 'Aporta para el mantenimiento y desarrollo del programa y la web'),
+           'en': ('Buy me a coffee · €5 suggested', 'Chip in for the maintenance and development of the program and the website'),
+           'fr': ('Offrez-moi un café · 5 € suggérés', 'Contribuez à la maintenance et au développement du programme et du site web'),
+          }
+          JS = ('<script>(function(){var a=document.querySelector(\'.btn-tip\');if(!a)return;'
+                'a.addEventListener(\'touchstart\',function(e){if(a.classList.contains(\'tip-on\'))return;'
+                'a.classList.add(\'tip-on\');e.preventDefault();setTimeout(function(){a.classList.remove(\'tip-on\')},2600)},{passive:false})})();</script>')
+          CSS = ("\n/* Donation button hover/tap note */\n"
+                 ".btn-tip{position:relative}\n"
+                 ".btn-tip::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%) translateY(4px);background:var(--surface);color:var(--ink);border:1px solid var(--rule);padding:.45rem .65rem;font-size:.8rem;line-height:1.3;width:max-content;max-width:230px;text-align:center;border-radius:4px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:20;font-weight:400}\n"
+                 ".btn-tip:hover::after,.btn-tip:focus-visible::after,.btn-tip.tip-on::after{opacity:1;transform:translateX(-50%) translateY(0)}\n"
+                 "@media(max-width:700px){.btn-tip::after{left:0;transform:translateY(4px)}.btn-tip:hover::after,.btn-tip:focus-visible::after,.btn-tip.tip-on::after{transform:translateY(0)}}\n")
+          for pre, (label, tip) in TIPS.items():
+              f = (r / pre / 'index.html') if pre else (r / 'index.html')
+              s = f.read_text()
+              old = '<a aria-label="' + label + '" class="btn"'
+              new = '<a data-tip="' + tip + '" aria-label="' + label + '" class="btn btn-tip"'
+              assert s.count(old) == 1, f
+              assert 'btn-tip' not in s.split(old)[0], f
+              s = s.replace(old, new)
+              assert '</body>' in s
+              s = s.replace('</body>', JS + '</body>', 1)
+              f.write_text(s)
+          n = 0
+          for css in sorted((r / 'assets').glob('activar.*.css')):
+              s = css.read_text()
+              assert '.btn-tip::after' not in s
+              css.write_text(s + CSS)
+              n += 1
+          assert n == 2
+          print('donation hover note added to 3 home pages + css')
+          NOL_COFFEE_TIP_PY
+      - name: Style the image lightbox as the Mac window
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_LIGHTBOX_PY'
+          from pathlib import Path
+          import re, sys
+          r = Path(sys.argv[1])
+          CSS = ("\n/* Lightbox styled like the Mac window */\n"
+                 ".lb-panel{border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:12px;box-shadow:0 1px 0 var(--ink) inset,0 18px 40px -12px #00000073,0 4px 10px #0003}\n"
+                 ".lb-bar{background:#242426;color:#dddde0;border-bottom:1px solid #46464b;min-height:2rem;padding:.25rem .6rem;gap:.6rem;justify-content:flex-start}\n"
+                 ".lb-bar .lb-cap{flex:1;text-align:center;color:#dddde0}\n"
+                 ".lb-lights{display:inline-flex;gap:.45rem;flex:none}\n"
+                 ".lb-lights .light{width:.78rem;height:.78rem;border-radius:50%;border:0;padding:0;display:inline-block}\n"
+                 "button.light--close{background:#ff5f57;cursor:pointer}\n"
+                 ".lb-lights .light--min{background:#febc2e}\n"
+                 ".lb-lights .light--max{background:#28c840}\n"
+                 "html[data-theme=\"light\"] .lb-bar{background:#efeff0;color:#414145;border-bottom-color:#cbcbce}\n"
+                 "html[data-theme=\"light\"] .lb-bar .lb-cap{color:#414145}\n")
+          n = 0
+          for f in sorted(r.rglob('*.html')):
+              s = f.read_text()
+              if 'id="lightbox"' not in s:
+                  continue
+              anchor = '<div class="lb-bar">'
+              assert s.count(anchor) == 1, f
+              m = re.search(r'class="lb-x" data-lb-close autofocus aria-label="([^"]+)"', s)
+              assert m, f
+              lights = (' <span class="lb-lights"><button type="button" class="light light--close" data-lb-close aria-label="' + m.group(1) + '"></button>'
+                        '<span class="light light--min" aria-hidden="true"></span><span class="light light--max" aria-hidden="true"></span></span>')
+              s = s.replace(anchor, anchor + lights, 1)
+              f.write_text(s)
+              n += 1
+          assert n == 27, n
+          k = 0
+          for css in sorted((r / 'assets').glob('activar.*.css')):
+              s = css.read_text()
+              assert '.lb-lights .light' not in s
+              css.write_text(s + CSS)
+              k += 1
+          assert k == 2
+          print('lightbox mac bar added to', n, 'pages, css in', k, 'files')
+          NOL_LIGHTBOX_PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
