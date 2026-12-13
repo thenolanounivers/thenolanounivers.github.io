@@ -929,6 +929,55 @@ jobs:
             f.write_text(t.replace(old,"'dark'")); count+=1
           assert count==165,count
           DEFAULT_DARK_PY
+      - name: Place the manual in the guide and footer, and refine navigation scrolling
+        shell: bash
+        run: |
+          /tmp/nolano-doc-venv/bin/python - public-site <<'NOL_ACCESS_PY'
+          from pathlib import Path
+          from html import escape
+          import re,sys
+          from bs4 import BeautifulSoup
+          root=Path(sys.argv[1]); data={'es':('Guía','Manual en línea','Consulta la documentación técnica por tarea o función, con buscador.','Aprender'),'en':('Guide','Online manual','Browse the technical documentation by task or feature, with search.','Learn'),'fr':('Guide','Manuel en ligne','Consultez la documentation technique par tâche ou fonction, avec recherche.','Apprendre')}
+          for locale,(guide,title,lead,learn) in data.items():
+           pre='' if locale=='es' else '/'+locale
+           href=pre+'/docs/'
+           for route in ['documentacion','tutoriales']:
+            path=root/pre.strip('/')/route/'index.html'; s=path.read_text(); pattern=r'<div class="wrap pt-5"><a class="btn btn--quiet btn--sm" href="'+re.escape(href)+r'">[^<]+</a></div>'; s,n=re.subn(pattern,'',s); assert n==1,(locale,route,n)
+            if route=='documentacion':
+             rows=list(re.finditer(r'<li>\s*<a\b[^>]*class="toc-row"[^>]*>.*?</a>\s*</li>',s,re.S)); assert len(rows)==4,(locale,len(rows)); m=rows[-1]; row=m[0]; row,n=re.subn(r'href="[^"]+"','href="'+href+'"',row,count=1); assert n==1; row,n=re.subn(re.escape(guide)+r' 04',guide+' 05',row,count=1); assert n==1
+             row,n=re.subn(r'(<span class="toc-title[^>]*>)[^<]+(<)',lambda m:m[1]+escape(title)+m[2],row,count=1); assert n==1
+             row,n=re.subn(r'(<span class="note">)[^<]+(<)',lambda m:m[1]+escape(lead)+m[2],row,count=1); assert n==1; s=s[:m.end()]+row+s[m.end():]
+            path.write_text(s)
+          for path in root.rglob('*.html'):
+           s=path.read_text(); lang=re.search(r'<html\s[^>]*\blang="(es|en|fr)"',s); assert lang,path; locale=lang[1]; _,title,_,learn=data[locale]; href=('' if locale=='es' else '/'+locale)+'/docs/'
+           def add(m):
+            nav=m.group(); assert 'href="'+href+'"' not in nav,path
+            link='<li><a href="'+href+'">'+escape(title)+'</a></li>'
+            needle=r'<li>\s*<a href="'+re.escape(('' if locale=='es' else '/'+locale)+'/documentacion/')+r'"[^>]*>.*?</a>\s*</li>'
+            nav,n=re.subn(needle,lambda x:x[0]+link,nav,count=1,flags=re.S); assert n,path; return nav
+           snew,n=re.subn(r'<nav aria-label="'+re.escape(learn)+r'"[^>]*>.*?</nav>',add,s,flags=re.S); assert n in (0,1),path
+           if n:path.write_text(snew)
+          for locale,(_,title,_,learn) in data.items():
+           pre='' if locale=='es' else '/'+locale; s=BeautifulSoup((root/pre.strip('/')/'index.html').read_text(),'html.parser'); assert len(s.select(f'footer nav[aria-label="{learn}"] a[href="{pre}/docs/"]'))==1
+          NOL_ACCESS_PY
+          cat >> public-site/assets/nolano/docs/portal.css <<'NOL_SCROLL_CSS'
+          
+          /* Narrow blue edge, without a visible track; keep native scrolling. */
+          .docs-nav,.docs-release-nav,.docs-result,.docs-outlinebox ol{scrollbar-width:thin;scrollbar-color:#4e79c7 transparent;overflow:auto}
+          @supports selector(::-webkit-scrollbar){
+           .docs-nav,.docs-release-nav,.docs-result,.docs-outlinebox ol{scrollbar-color:auto;scrollbar-width:auto}
+           :is(.docs-nav,.docs-release-nav,.docs-result,.docs-outlinebox ol)::-webkit-scrollbar{width:4px;height:4px}
+           :is(.docs-nav,.docs-release-nav,.docs-result,.docs-outlinebox ol)::-webkit-scrollbar-track{background:transparent}
+           :is(.docs-nav,.docs-release-nav,.docs-result,.docs-outlinebox ol)::-webkit-scrollbar-thumb{background:#4e79c7;border-radius:3px}
+          }
+          .docs-nav,.docs-release-nav{max-height:min(60vh,39rem);max-height:min(60svh,39rem);padding-inline-end:.35rem}
+          .docs-result{max-height:min(70svh,40rem);padding-inline-end:.65rem}
+          .docs-outlinebox ol{max-height:min(29svh,19rem)}
+          @media(min-width:1024px){.docs-side{max-height:none}.docs-side:has(.docs-navbox[open]){position:static}}
+          @media(max-width:700px){.docs-nav,.docs-release-nav{max-height:min(62svh,34rem)}}
+          .docs-navbox>summary::after,.docs-outlinebox>summary::after{content:'›';font-size:1.15em;line-height:1;transform:rotate(0deg)}
+          .docs-navbox[open]>summary::after,.docs-outlinebox[open]>summary::after{transform:rotate(90deg)}
+          NOL_SCROLL_CSS
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
