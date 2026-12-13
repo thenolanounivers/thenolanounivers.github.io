@@ -849,6 +849,13 @@ jobs:
           assert count>=21,count
           css.write_text(css.read_text()+extra)
           MOON_OPACITY_PY
+      - name: Remove only the internal Mac title-bar divider
+        shell: bash
+        run: |
+          cat >> public-site/assets/nolano/moon.css <<'MAC_SEAM_CSS'
+          /* Keep the window outline; remove only the divider between bar and image. */
+          html[data-theme] .mac-bar{border-bottom:0}
+          MAC_SEAM_CSS
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
