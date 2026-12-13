@@ -458,6 +458,26 @@ jobs:
           (target/'language.css').write_bytes(style)
           (target/'language.js').write_bytes(script)
           L10N_PY
+          python3 - public-site <<'COPY_PY'
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1]); pairs={
+          'index.html':[
+          ('Prepara tu noche, localiza objetos y analiza tus medidas con Nolano, la aplicación de astronomía para Windows del observatorio Piconcillo (MPC G05).','Prepara tu noche, localiza objetos y analiza tus medidas con Nolano, la aplicación de astronomía para Windows.'),
+          ('Gratis · Sin correo para descargar · Windows 10/11 de 64 bits','Gratis · Windows 10/11 de 64 bits')],
+          'en/index.html':[
+          ('Plan your night, find targets and analyse your measurements with Nolano, the Windows astronomy app from Piconcillo Observatory (MPC G05).','Plan your night, find targets and analyse your measurements with Nolano, the astronomy app for Windows.'),
+          ('Free · No email required to download · 64-bit Windows 10/11','Free · 64-bit Windows 10/11')],
+          'fr/index.html':[
+          ('Préparez votre nuit, repérez vos cibles et analysez vos mesures avec Nolano, le logiciel d’astronomie pour Windows de l’observatoire de Piconcillo (MPC G05).','Préparez votre nuit, repérez vos cibles et analysez vos mesures avec Nolano, le logiciel d’astronomie pour Windows.'),
+          ('Gratuit · Sans adresse e-mail pour le téléchargement · Windows 10/11, 64 bits','Gratuit · Windows 10/11, 64 bits')]}
+          for rel, changes in pairs.items():
+           p=root/rel; source=p.read_text(); result=source
+           for before, after in changes:
+            assert result.count('>'+before+'<')==1,(rel,before)
+            result=result.replace('>'+before+'<','>'+after+'<')
+           p.write_text(result)
+          COPY_PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
