@@ -1422,6 +1422,24 @@ jobs:
           assert k == 2
           print('lightbox simplified in', n, 'pages')
           NOL_LIGHTBOX2_PY
+      - name: Remove the seam under the lightbox bar
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_LIGHTBOX3_PY'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          CSS = ("\n/* Lightbox bar sits flush on the image, like the home window */\n"
+                 ".lb-bar{border-bottom:0}\n")
+          k = 0
+          for css in sorted((r / 'assets').glob('activar.*.css')):
+              s = css.read_text()
+              assert '.lb-bar{border-bottom:0}' not in s
+              css.write_text(s + CSS)
+              k += 1
+          assert k == 2
+          print('lightbox seam removed in', k, 'css files')
+          NOL_LIGHTBOX3_PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
