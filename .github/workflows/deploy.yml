@@ -38,9 +38,9 @@ jobs:
           PY
           test -f public-site/index.html
           test -f public-site/activacion/index.html
-          echo '6ce0c6f29217604b28471d15df2907fef2fa2e99c31534774caeae9fd59e9ef5  activacion-privacy.html' | sha256sum -c -
+          echo 'c1276bedfedc6093b57387871bf81c54e983d4c335d84cc126d3e887766baf59  activacion-privacy-collapsed.html' | sha256sum -c -
           echo '00e9e13b983f1fa8654f1f2eb1ab4aa42985c55dbcfcf25951b26fbd2f7bdf94  activar-privacy.css' | sha256sum -c -
-          cp activacion-privacy.html public-site/activacion/index.html
+          cp activacion-privacy-collapsed.html public-site/activacion/index.html
           cp activar-privacy.css public-site/assets/activar.CUshyaC1.css
           find public-site -type f -name '*.html' -exec sed -i 's/<meta name="robots" content="noindex,nofollow">/<meta name="robots" content="index,follow">/g' {} +
           ! grep -lr 'content="noindex,nofollow"' public-site --include='*.html'
