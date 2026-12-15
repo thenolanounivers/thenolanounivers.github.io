@@ -1893,6 +1893,31 @@ jobs:
               (root/name).write_bytes(data)
           print('Approved homepage video: 3 locales and four assets, with exact reviewed hashes.')
           NOL_HOME_DEMO
+      - name: Apply the reviewed full-window looping demo
+        shell: bash
+        run: |
+          python3 - <<'NOL_LOOP_DEMO'
+          from hashlib import sha256
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          root = Path('public-site')
+          source = Path('1-homepage-demo-loop-approved.zip')
+          before = {'assets/nolano/demo-portada-poster.webp': '62996d403eb028eb5f4c404866af4fa8896a4a72de28ef08198e87b41c1d00ec', 'assets/nolano/demo-portada.mp4': 'ad3e1cc87878ce4ee21c8f47e19cae615bdfa482254b8531bbee9c785a47c5f7', 'assets/nolano/demo.css': '5edd91a91fbf52e28848a85e006221264059dbcd02c03537b310b75020812c8a', 'assets/nolano/demo.js': 'c757b81d3f9389069752187234cafa33e12b083fa2d922a294ddfca4536186b9', 'en/index.html': '01dddc3ca92cae48031315ac1bd1f9c07a04c93506230c8ba3d59c71baee9593', 'fr/index.html': '8ba8b72b7318e615b5e27b745cad3bcf4b56c4d3982e3f1cb2a23377b1978c79', 'index.html': '19d4f3e1bfc9a22ef94bba3128f48d189c3dde957e0f4924019d4db187b2e4c9'}
+          after = {'assets/nolano/demo-portada-poster.webp': 'b61530acdd32c2aeda388555afc79a6ec00e71f39414a8bbade6bfe45472a3de', 'assets/nolano/demo-portada.mp4': '970f3dc6e97ea01c7d193d757bfa30c252e664f4d845c26a94e4ce1907e36e55', 'assets/nolano/demo.css': 'e1cd3d810f59bc99c2ee4e22a24843fc42afd2bf46d2b9d7a07bde26ebe751f6', 'assets/nolano/demo.js': 'ab2b52b4052ce9fe406934e3e2c8e932c53de1f10f5dde324031be36a9d9395f', 'en/index.html': '76e1b9a039a97c2e11713c7a397b6e55adb1ff172f8f53ed6c05a2312884d1ac', 'fr/index.html': 'caf1d43bf51e87105e81fb77b0ff1bd43f274fd18106bd6e90cc6785e7478a9c', 'index.html': '9791721d09d0d82462e12433d5a2c47958e6813bca23a764a7559663ffd43e84'}
+          assert sha256(source.read_bytes()).hexdigest() == '890f07cba4f2989e4ebb381c34729f1abf21693394054e6fcd5af187337bfbc9', 'Wrong approved video package'
+          for path, expected in before.items():
+              assert sha256((root/path).read_bytes()).hexdigest() == expected, ('Previous homepage changed', path)
+          with ZipFile(source) as z:
+              names = z.namelist()
+              assert len(names) == len(after) and set(names) == set(after), 'Only the seven homepage files are allowed'
+              approved = {path: z.read(path) for path in after}
+          for path, data in approved.items():
+              assert sha256(data).hexdigest() == after[path], ('Home file changed since review', path)
+          for path, data in approved.items():
+              (root/path).write_bytes(data)
+          print('Approved full-window looping homepage video installed without changes outside the three homepages.')
+          NOL_LOOP_DEMO
       - uses: actions/configure-pages@v5
       - id: pages_artifact
         uses: actions/upload-pages-artifact@v4
