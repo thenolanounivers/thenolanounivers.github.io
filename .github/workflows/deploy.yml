@@ -2493,6 +2493,24 @@ jobs:
           for p,output in cache.items(): p.write_text(output)
           print('Only the Downloads presentation and short display strings changed, in ES, EN and FR.')
           NOL_COMPACT_DOWNLOADS
+      - name: Install reviewed footage of the 19 main Nolano sections
+        shell: bash
+        run: |
+          python3 - <<'NOL_TOUR_19'
+          from hashlib import sha256
+          from pathlib import Path
+          from zipfile import ZipFile
+          r=Path('public-site'); h=lambda b:sha256(b).hexdigest()
+          expected={'assets/nolano/demo-portada-poster.webp': ('83010da0867b2c99b62f54f0da16ff046dcdfb8dc9f29e5982b543501ec387d4', 'a97568bdfe216c9414f74b020c67c693549e7de87cb6d2b710ebf21429be7a87'), 'assets/nolano/demo-portada.mp4': ('70c79c1630db0a283d0c03dd554df311097a0d3efe847538f2ddd2f754b158cd', '37afb557397dae34567a274b00c0b31279b62f748f8ea6b93236291e87700e0b'), 'assets/nolano/demo.css': ('844cdcb3da5f589b9334cd7c9ea82eb2916216c9dd364bfd7533e5702529e29f', 'd4361a2e2ce0391ae5a5e30cc9ff51735ee590891d2cc438993692d564c2d42f'), 'en/index.html': ('40b1e4245d9ab82fa0b3a9e3a209b9bde9d47b5ee8e27804e87ed19bbbd65449', '66a77161ae4256dcffb2e18b3966a2855541de741a8ac01c870b979dfb507bff'), 'fr/index.html': ('97e2197a297b6cacbf78d4fc5f8b45a9e4ba30c242ca5c0e47dafb96a10899c1', '1578388dac88e8bf27fe136ed13b2ae8cd7ef508bdddca5016c498c901707148'), 'index.html': ('4ebb7852ac0b1df6e8ac2f432bbd3f0fac6ba8b0d6f1a4c574bc15d09f5cf47e', '4a1622ba7e5ce0ceb38ae5d563cc5599b8ed6cdb092c8a5c4718087bb32c83a5')}
+          p=[p for p in Path('.').glob('*homepage-demo-recorrido-19.zip') if h(p.read_bytes())=='b57ddcaecd01941d2fe490d67c4a33efd38597a2ec42f9f740c563a981986c52']
+          assert len(p)==1, 'Expected one exact homepage video package'
+          with ZipFile(p[0]) as z:
+              assert sorted(z.namelist())==sorted(expected)
+              payload={f:z.read(f) for f in expected}
+          for f,(a,b) in expected.items():
+              assert h((r/f).read_bytes())==a and h(payload[f])==b, f
+          for f,b in payload.items(): (r/f).write_bytes(b)
+          NOL_TOUR_19
       - uses: actions/configure-pages@v5
       - id: pages_artifact
         uses: actions/upload-pages-artifact@v4
