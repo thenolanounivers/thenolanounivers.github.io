@@ -1865,8 +1865,58 @@ jobs:
           print('Downloads: three pages, CSS, 350 installer links updated across 169 approved pages.')
           NOL_DOWNLOAD_PY
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - id: pages_artifact
+        uses: actions/upload-pages-artifact@v4
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: public-site
+      - name: Wait for this Pages artifact to be visible
+        shell: bash
+        env:
+          PAGES_ARTIFACT_ID: ${{ steps.pages_artifact.outputs.artifact_id }}
+          PAGES_ARTIFACT_NAME: github-pages-${{ github.run_attempt }}
+        run: |
+          python3 - <<'NOL_WAIT_ARTIFACT'
+          import json
+          import os
+          import re
+          import time
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          run = os.environ['GITHUB_RUN_ID']
+          name = os.environ['PAGES_ARTIFACT_NAME']
+          artifact_id = os.environ['PAGES_ARTIFACT_ID']
+          assert repo.lower() == 'thenolanounivers/thenolanounivers.github.io'
+          assert re.fullmatch(r'[0-9]+', run) and re.fullmatch(r'[0-9]+', artifact_id)
+          assert re.fullmatch(r'github-pages-[0-9]+', name)
+          url = 'https://api.github.com/repos/' + repo + '/actions/runs/' + run + '/artifacts?' + urlencode({'name': name, 'per_page': 10})
+          for check in range(9):
+              try:
+                  request = Request(url, headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'Nolano-Pages-build', 'Cache-Control': 'no-cache'})
+                  with urlopen(request, timeout=8) as response:
+                      result = json.load(response)
+                  options = [a for a in result['artifacts'] if a.get('name') == name and not a.get('expired')]
+                  if len(options) == 1 and str(options[0]['id']) == artifact_id:
+                      print('Verified the artifact of this workflow attempt.')
+                      break
+                  if len(options) > 1:
+                      raise SystemExit('More than one artifact has the unique name for this attempt; not deploying.')
+              except HTTPError as error:
+                  if error.code in (403, 429):
+                      raise SystemExit('GitHub is limiting artifact checks. No deploy attempted.') from error
+                  if error.code not in (404, 500, 502, 503, 504):
+                      raise
+              except (URLError, TimeoutError):
+                  pass
+              if check < 8:
+                  time.sleep(5)
+          else:
+              raise SystemExit("This attempt's Pages artifact was not visible; no deploy attempted.")
+          NOL_WAIT_ARTIFACT
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
