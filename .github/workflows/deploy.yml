@@ -1909,7 +1909,9 @@ jobs:
                       raise SystemExit('More than one artifact has the unique name for this attempt; not deploying.')
               except HTTPError as error:
                   if error.code in (403, 429):
-                      raise SystemExit('GitHub is limiting artifact checks. No deploy attempted.') from error
+                      print('Public artifact checks are rate-limited. Waiting 45 seconds before Pages verifies the unique artifact name.')
+                      time.sleep(45)
+                      break
                   if error.code not in (404, 500, 502, 503, 504):
                       raise
               except (URLError, TimeoutError):
