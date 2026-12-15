@@ -2151,7 +2151,7 @@ jobs:
           from zipfile import ZipFile
 
           root = Path('public-site')
-          source = Path('1-homepage-demo-fast-approved.zip')
+          source = Path('2-homepage-demo-fast-approved.zip')
           before = {'assets/nolano/demo-portada-poster.webp': 'b61530acdd32c2aeda388555afc79a6ec00e71f39414a8bbade6bfe45472a3de', 'assets/nolano/demo-portada.mp4': '970f3dc6e97ea01c7d193d757bfa30c252e664f4d845c26a94e4ce1907e36e55', 'assets/nolano/demo.css': 'e1cd3d810f59bc99c2ee4e22a24843fc42afd2bf46d2b9d7a07bde26ebe751f6', 'en/index.html': '76e1b9a039a97c2e11713c7a397b6e55adb1ff172f8f53ed6c05a2312884d1ac', 'fr/index.html': 'caf1d43bf51e87105e81fb77b0ff1bd43f274fd18106bd6e90cc6785e7478a9c', 'index.html': '9791721d09d0d82462e12433d5a2c47958e6813bca23a764a7559663ffd43e84'}
           after = {'assets/nolano/demo-portada-poster.webp': '83010da0867b2c99b62f54f0da16ff046dcdfb8dc9f29e5982b543501ec387d4', 'assets/nolano/demo-portada.mp4': '70c79c1630db0a283d0c03dd554df311097a0d3efe847538f2ddd2f754b158cd', 'assets/nolano/demo.css': '844cdcb3da5f589b9334cd7c9ea82eb2916216c9dd364bfd7533e5702529e29f', 'en/index.html': '40b1e4245d9ab82fa0b3a9e3a209b9bde9d47b5ee8e27804e87ed19bbbd65449', 'fr/index.html': '97e2197a297b6cacbf78d4fc5f8b45a9e4ba30c242ca5c0e47dafb96a10899c1', 'index.html': '4ebb7852ac0b1df6e8ac2f432bbd3f0fac6ba8b0d6f1a4c574bc15d09f5cf47e'}
           assert sha256(source.read_bytes()).hexdigest() == '26dec0451d801442650fef9d190496eb3b98dfada1658eaa69c0c2a101d74ec6', 'Wrong approved video package'
