@@ -2446,6 +2446,25 @@ jobs:
           for p, data in files.items(): (root/p).write_bytes(data)
           print('Only the three localized download pages and the two vote assets changed.')
           NOL_VOTING
+      - name: Remove only the visible rating numbers in Downloads
+        shell: bash
+        run: |
+          python3 - <<'NOL_STAR_LABELS'
+          from pathlib import Path
+          from hashlib import sha256
+          import re
+          root=Path('public-site')
+          files={'download/index.html': ('fd22ab4432c272d1a2d0ec8e81bbeaec8ece4923c698db3219b18864409765ef', 'e22ecdd5de6c9c67764bd5f437e831e3185fc761b8da7c472c573985d372d0a3'), 'en/download/index.html': ('563c9a20fe210eabddce053e056d8b8ee0db0fba825cec43ade9017d6f278a6c', '46ca8ef849f0bcf2cbd0cda2634f59d0d611237631b59eba81ce85180345ec5b'), 'fr/download/index.html': ('68a752b10c006a52b739bd668043294092f845e55e1770425bf56e225877ec61', 'c5ec3f079f42cd04ac316532738dedac75a4681dde5f0fd6a9efa38fe954a25b')}
+          cache={}
+          for f,(old,new) in files.items():
+              p=root/f
+              assert sha256(p.read_bytes()).hexdigest()==old, ('Unexpected download baseline',f)
+              html,n=re.subn(r'(</svg>)<b>([1-5])</b>(</span></label>)',r'\1\3',p.read_text())
+              assert n==5 and sha256(html.encode()).hexdigest()==new, ('Unexpected star markup',f)
+              cache[p]=html
+          for p,html in cache.items(): p.write_text(html)
+          print('Only visible star numerals removed from the three localized Downloads pages.')
+          NOL_STAR_LABELS
       - uses: actions/configure-pages@v5
       - id: pages_artifact
         uses: actions/upload-pages-artifact@v4
