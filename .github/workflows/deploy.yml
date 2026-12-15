@@ -1900,7 +1900,8 @@ jobs:
                       result = json.load(response)
                   options = [a for a in result['artifacts'] if a.get('name') == name and not a.get('expired')]
                   if len(options) == 1 and str(options[0]['id']) == artifact_id:
-                      print('Verified the artifact of this workflow attempt.')
+                      print('Verified the artifact of this workflow attempt. Waiting 45 seconds for Pages to index it.')
+                      time.sleep(45)
                       break
                   if len(options) > 1:
                       raise SystemExit('More than one artifact has the unique name for this attempt; not deploying.')
