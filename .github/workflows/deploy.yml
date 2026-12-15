@@ -2167,6 +2167,36 @@ jobs:
               (root/path).write_bytes(data)
           print('Approved five-second full-window homepage video installed without changes outside the three homepages.')
           NOL_FAST_DEMO
+      - name: Apply the approved installer count and navigation tweaks
+        shell: bash
+        run: |
+          python3 - <<'NOL_COUNT_NAV'
+          from pathlib import Path
+          from hashlib import sha256
+          import re
+          root = Path('public-site')
+          changes = {'download/index.html': ('2f34f0b55f7d760cea4f038428b4706d2f341ef809ec97c07d8465db0189c614', '480e15e4cd145e0dcae7de498c99c56b428caf37bf03df913cdee8892d79efc6'), 'en/download/index.html': ('f9e9c2b1300b261486767174939bd69033e5d87b483912dd30f13f9a87aed626', 'c6a06c7bd0f99177559110f175d3ac582bc400a0269b31aca64105d70b847fb6'), 'fr/download/index.html': ('be8937b6e9663fb4c0bacc7ab5ccaba4c8964542225a8c224051d927dec40d44', '22bac560975ccd319e0605d163e24a3165f21db5970ec9a34c9cd0c295eddf1e'), 'assets/nolano/download-count.js': ('a59a2820625c4035f468f6593d808f7adeca582ebf61a6592eb7ec7f5fa6a525', '8793e1ed55693587b7888cf71b73ba320b7173d6a152e3026d5c49d82bdf7fc8'), 'assets/nolano/language.css': ('803f5d879ca77ee8d7935da75ec9aae835326b9bbf1bd44a5638af5c42006186', '5d47d86deb3abfd1b5f55e82812459e31a72bf9a4722f14764fa9393bdd132d0')}
+          styles = '\n/* The download link in the header follows the visual style of the other nav links. */\nheader nav[aria-label] a.btn--quiet[href$="/download/"]{min-height:2.75rem;padding:0 .3rem;border:0;border-radius:0;box-shadow:none;background:transparent;color:var(--ink);font:inherit;font-weight:500;letter-spacing:normal;line-height:inherit;text-transform:none;text-decoration:none;transform:none}\nheader nav[aria-label] a.btn--quiet[href$="/download/"]:hover{text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:2px}\nheader nav[aria-label] a.btn--quiet[href$="/download/"][aria-current="page"]{font-weight:800;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:3px;text-underline-offset:.3em}\nheader nav[aria-label] a.btn--quiet[href$="/download/"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}\n@media(min-width:640px){header nav[aria-label] a.btn--quiet[href$="/download/"]{padding:0 .5rem}}\n'
+          sha = lambda data: sha256(data).hexdigest()
+          prepared = {}
+          for name, (old, new) in changes.items():
+              file = root/name
+              assert sha(file.read_bytes()) == old, ('Unexpected previous file',name)
+              text = file.read_text()
+              if name.endswith('/index.html'):
+                  text, n = re.subn(r'<small data-count-scope hidden>[^<]+</small>', '', text)
+                  assert n == 1, name
+              elif name.endswith('/download-count.js'):
+                  line = "      node.querySelector('[data-count-scope]').hidden=false;\n"
+                  assert text.count(line) == 1
+                  text = text.replace(line,'')
+              elif name.endswith('/language.css'):
+                  text += styles
+              assert sha(text.encode()) == new, ('Unexpected final file',name)
+              prepared[file] = text
+          for f, t in prepared.items(): f.write_text(t)
+          print('Only the approved count note and header download frame were removed.')
+          NOL_COUNT_NAV
       - uses: actions/configure-pages@v5
       - id: pages_artifact
         uses: actions/upload-pages-artifact@v4
