@@ -102,7 +102,9 @@ jobs:
             with urllib.request.urlopen(url,timeout=25) as reply: data=reply.read()
             assert hashlib.sha256(data).hexdigest()==expected,url
             return data
-          texture=checked('https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_1k.jpg','b246064f217f8d479df78c49c7c8595a8f5fbda008a72fd539978d2e121e0109')
+          # NASA moved this image and now serves a different file; use the reviewed copy kept in the repository.
+          texture=Path('moon-lroc.jpg').read_bytes()
+          assert hashlib.sha256(texture).hexdigest()=='b246064f217f8d479df78c49c7c8595a8f5fbda008a72fd539978d2e121e0109','Moon texture changed'
           (target/'moon-lroc.jpg').write_bytes(texture)
           archive=checked('https://registry.npmjs.org/astronomy-engine/-/astronomy-engine-2.1.19.tgz','605e9e9ebd0a364f1c5b556f10c1f163e4b8aa63b97ada1ab72e960d73189cdd')
           with tarfile.open(fileobj=io.BytesIO(archive),mode='r:gz') as bundle:
