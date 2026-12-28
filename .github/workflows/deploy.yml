@@ -2511,6 +2511,21 @@ jobs:
               assert h((r/f).read_bytes())==a and h(payload[f])==b, f
           for f,b in payload.items(): (r/f).write_bytes(b)
           NOL_TOUR_19
+      - name: Point the download ratings at the recreated voting service
+        shell: bash
+        run: |
+          python3 - <<'NOL_VOTOS_28DIC'
+          from pathlib import Path
+          old='https://script.google.com/macros/s/AKfycbymRNfGjYSPjVwRcYvhvJY1K78N_YFYfZwie540_Hvs8i_JK-0ZowHJ08TCxz1iAPnv/exec'
+          new='https://script.google.com/macros/s/AKfycbzlI57apK1m5pTTNi9eiXE46-94__nFfu0hEvT4ZQY_jZOG9e_u6uxhIpBGC6ssX2dEmw/exec'
+          for page in ('download/index.html','en/download/index.html','fr/download/index.html'):
+              f=Path('public-site')/page
+              data=f.read_text(encoding='utf-8')
+              assert data.count(old)==1, ('Unexpected vote service in',page)
+              assert new not in data, ('Already repointed',page)
+              f.write_text(data.replace(old,new),encoding='utf-8')
+              print('Repointed the ratings service in',page)
+          NOL_VOTOS_28DIC
       - uses: actions/configure-pages@v5
       - id: pages_artifact
         uses: actions/upload-pages-artifact@v4
