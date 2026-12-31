@@ -881,7 +881,7 @@ jobs:
           iAw3XZwChDAo9cAOTTP9FOsAE1gwmHNmY4N5cdwhCCWIZNROTqVSXSSessUmGQ+ZDz24pIUKYiZtli9Vow8OSe7+dufJ/r2nX2rK
           Qs5JfnVJ3rluD0e6TQO/009obEg4f+XqbWmFt4acBW/kA190SYxnt9telzraAINI3dg2eX0l3D4yXzy7uoHl6Ir0Crq/eun/AdQQ
           ejE=
-'''
+          '''
           open(sys.argv[1], 'wb').write(zlib.decompress(base64.b64decode(payload)))
           SOURCE_B64
           python3 - /tmp/nolano-doc-src/portal.css <<'SOURCE_B64'
