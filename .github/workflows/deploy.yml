@@ -2528,6 +2528,58 @@ jobs:
               f.write_text(data.replace(old,new),encoding='utf-8')
               print('Repointed the ratings service in',page)
           NOL_VOTOS_28DIC
+      - name: Add chapter 18 (Novedades 2027.1) to the tutorial pages
+        shell: bash
+        run: |
+          python3 - <<'NOL_CAP18'
+          from pathlib import Path
+
+          VID = 'DVJTKvIt6QY'
+
+          PAGES = {
+              'tutoriales/index.html': (
+                  'Del 2 al 17.', 'Del 2 al 18.',
+                  'Cap\u00edtulo 18 \u00b7 Novedades de la 20.4.9 a la 2027.1',
+                  'Reproducir: ', 'Reproducir', 'Ver en YouTube \u2197'),
+              'en/tutoriales/index.html': (
+                  'Chapters 2 to 17.', 'Chapters 2 to 18.',
+                  'Chapter 18 \u00b7 What\u2019s new from 20.4.9 to 2027.1',
+                  'Play: ', 'Play', 'Watch on YouTube \u2197'),
+              'fr/tutoriales/index.html': (
+                  'Chapitres 2 \u00e0 17.', 'Chapitres 2 \u00e0 18.',
+                  'Chapitre 18 \u00b7 Nouveaut\u00e9s des versions 20.4.9 \u00e0 2027.1',
+                  'Lire : ', 'Lire la vid\u00e9o', 'Regarder sur YouTube \u2197'),
+          }
+
+          ITEM = ('<li class="border-t border-rule py-4" data-chapter> '
+                  '<div class="flex flex-wrap items-baseline gap-x-5 gap-y-2"> '
+                  '<span class="num w-10 font-display text-3xl leading-none text-accent">18</span> '
+                  '<h3 class="min-w-0 grow basis-64 font-sans text-[1.08rem] font-bold leading-snug">{title}</h3> '
+                  '<span class="flex items-center gap-4"> '
+                  '<button type="button" class="btn btn--quiet btn--sm" data-play aria-expanded="false" '
+                  'aria-label="{aria}{title}">{play}</button> '
+                  '<a href="https://youtu.be/{vid}" class="whitespace-nowrap font-bold">{yt}</a> </span> </div> '
+                  '<div class="mt-4 max-w-[52rem]" data-slot hidden></div> '
+                  '<template data-id="{vid}" data-title="{title}"></template> </li>')
+
+          root = Path('public-site')
+          done = 0
+          for page, (old_count, new_count, title, aria, play, yt) in PAGES.items():
+              f = root / page
+              s = f.read_text(encoding='utf-8')
+              assert VID not in s, page
+              assert s.count(old_count) == 1, (page, old_count, s.count(old_count))
+              anchor = 'data-id="lKy7enKZJhg"'
+              assert s.count(anchor) == 1, (page, 'chapter 17 anchor')
+              j = s.index('</li>', s.index(anchor)) + len('</li>')
+              s = s[:j] + ITEM.format(title=title, aria=aria, play=play, yt=yt, vid=VID) + s[j:]
+              s = s.replace(old_count, new_count)
+              assert s.count(new_count) == 1, page
+              f.write_text(s, encoding='utf-8')
+              done += 1
+          assert done == 3, done
+          print('chapter 18 added to', done, 'tutorial pages')
+          NOL_CAP18
       - uses: actions/configure-pages@v5
       - id: pages_artifact
         uses: actions/upload-pages-artifact@v4
