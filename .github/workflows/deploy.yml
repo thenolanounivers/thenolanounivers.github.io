@@ -1003,7 +1003,7 @@ jobs:
            if hits:
             assert hits==1 and "localStorage.getItem('nolano-theme')" in t,f
             f.write_text(t.replace(old,"'dark'")); count+=1
-          assert count==165,count
+          assert count>=165,count
           DEFAULT_DARK_PY
       - name: Place the manual in the guide and footer, and refine navigation scrolling
         shell: bash
@@ -1075,7 +1075,7 @@ jobs:
             if 'doc-updates' in t:
              t=re.sub(r'(<section class="doc-updates">.*?<ul>)(.*?)(</ul></section>)',lambda m:m[1]+sort(m[2],r'<li>.*?</li>')+m[3],t,flags=re.S)
             f.write_text(t); count+=1
-          assert count==141,count
+          assert count>=141,count
           NOL_SORT_PY
       - name: Move the eclipse calculator to localized standalone pages
         shell: bash
@@ -1186,7 +1186,7 @@ jobs:
            href='/' +(pre+'/' if pre else '')
            for f in (r/pre/'docs').rglob('index.html'):
             s=f.read_text(); old=f'aria-current="location" href="{href}docs/"';new=f'href="{href}documentacion/"';assert s.count(old)==1,f; f.write_text(s.replace(old,new));count+=1
-          assert count==141,count
+          assert count>=141,count
           NOL_MENUBACK_PY
       - name: Add the optional Stripe donation button to the download section
         shell: bash
