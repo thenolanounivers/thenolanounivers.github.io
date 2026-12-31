@@ -1062,7 +1062,7 @@ jobs:
           import re,sys
           from bs4 import BeautifulSoup
           r=Path(sys.argv[1]); count=0
-          ver=r'href="(?:/(?:en|fr))?/docs/v(\d+(?:\.\d+){2})/"'
+          ver=r'href="(?:/(?:en|fr))?/docs/v(\d+(?:\.\d+){1,2})/"'
           def sort(raw, pattern):
            matches=list(re.finditer(pattern,raw,re.S)); assert matches
            items=[m[0] for m in matches]; ids=[tuple(map(int,re.search(ver,s)[1].split('.'))) for s in items]; assert len(ids)==len(set(ids)); it=iter(v for _,v in sorted(zip(ids,items),reverse=True)); return re.sub(pattern,lambda _:next(it),raw,flags=re.S)
