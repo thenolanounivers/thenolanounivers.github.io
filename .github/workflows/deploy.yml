@@ -876,12 +876,12 @@ jobs:
           '''
           open(sys.argv[1], 'wb').write(zlib.decompress(base64.b64decode(payload)))
           SOURCE_B64
-          curl --fail --silent --show-error --location --max-time 40 --retry 2 'https://github.com/Francisastronomo-G05/the-nolano-univers/releases/download/v20.4.0/Manual_Nolano_Univers_v20.4.0_ES.pdf' -o /tmp/nolano-doc-pdfs/ES.pdf
-          echo 'cb6d97d3f485dbdda27b116b12ca299a39db54a3c931c02be6b0fad71153cff4  /tmp/nolano-doc-pdfs/ES.pdf' | sha256sum -c -
-          curl --fail --silent --show-error --location --max-time 40 --retry 2 'https://github.com/Francisastronomo-G05/the-nolano-univers/releases/download/v20.4.0/Manual_Nolano_Univers_v20.4.0_EN.pdf' -o /tmp/nolano-doc-pdfs/EN.pdf
-          echo '69b29670fc03f173bbfca9b27cff7c89ec756b8a0dac536f770492edbc46967a  /tmp/nolano-doc-pdfs/EN.pdf' | sha256sum -c -
-          curl --fail --silent --show-error --location --max-time 40 --retry 2 'https://github.com/Francisastronomo-G05/the-nolano-univers/releases/download/v20.4.0/Manual_Nolano_Univers_v20.4.0_FR.pdf' -o /tmp/nolano-doc-pdfs/FR.pdf
-          echo '0df855dc25943b8e12af140ed5b8d0d19790c48a8bd508dc9c38a05db5122040  /tmp/nolano-doc-pdfs/FR.pdf' | sha256sum -c -
+          curl --fail --silent --show-error --location --max-time 40 --retry 2 'https://github.com/Francisastronomo-G05/the-nolano-univers/releases/download/v2027.1/Manual_Nolano_Univers_v2027.1_ES.pdf' -o /tmp/nolano-doc-pdfs/ES.pdf
+          echo 'd6caea54f866b9fff1be097ed140241af6c841a54626a564e6c86b043f65ce32  /tmp/nolano-doc-pdfs/ES.pdf' | sha256sum -c -
+          curl --fail --silent --show-error --location --max-time 40 --retry 2 'https://github.com/Francisastronomo-G05/the-nolano-univers/releases/download/v2027.1/Manual_Nolano_Univers_v2027.1_EN.pdf' -o /tmp/nolano-doc-pdfs/EN.pdf
+          echo '6fc1cf1fc992e2f2d67e8f93317e278cb969ef19c2dcc79905da8603f97d12ec  /tmp/nolano-doc-pdfs/EN.pdf' | sha256sum -c -
+          curl --fail --silent --show-error --location --max-time 40 --retry 2 'https://github.com/Francisastronomo-G05/the-nolano-univers/releases/download/v2027.1/Manual_Nolano_Univers_v2027.1_FR.pdf' -o /tmp/nolano-doc-pdfs/FR.pdf
+          echo '68d28fab1a051d6159d742c7dc740f0b2fa063a4c200b3501f0d2095dc36ab8b  /tmp/nolano-doc-pdfs/FR.pdf' | sha256sum -c -
           /tmp/nolano-doc-venv/bin/python /tmp/nolano-doc-src/extract.py /tmp/nolano-doc-pdfs /tmp/nolano-doc-extracted
           /tmp/nolano-doc-venv/bin/python /tmp/nolano-doc-src/build.py public-site /tmp/nolano-doc-extracted 'index,follow'
           test "$(find public-site/docs public-site/en/docs public-site/fr/docs -name index.html | wc -l)" -eq 141
@@ -2528,6 +2528,29 @@ jobs:
               f.write_text(data.replace(old,new),encoding='utf-8')
               print('Repointed the ratings service in',page)
           NOL_VOTOS_28DIC
+      - name: Point the tutorial manuals at the v2027.1 release
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_MANUALES_2027'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          OLD = 'releases/download/v20.4.0/Manual_Nolano_Univers_v20.4.0_'
+          NEW = 'releases/download/v2027.1/Manual_Nolano_Univers_v2027.1_'
+          n = 0
+          for pre in ('', 'en', 'fr'):
+              f = (r / pre / 'tutoriales' / 'index.html') if pre else (r / 'tutoriales' / 'index.html')
+              s = f.read_text(encoding='utf-8')
+              assert s.count(OLD) == 3, (f, s.count(OLD))
+              assert '<p class="note">v2027.1</p>' not in s, f
+              s = s.replace(OLD, NEW)
+              assert s.count('>v20.4.0</p>') == 1, (f, 'rotulo')
+              s = s.replace('>v20.4.0</p>', '>v2027.1</p>')
+              f.write_text(s, encoding='utf-8')
+              n += 1
+          assert n == 3, n
+          print('manuales de uso apuntando a v2027.1 en', n, 'paginas de Tutoriales')
+          NOL_MANUALES_2027
       - name: Add chapter 18 (Novedades 2027.1) to the tutorial pages
         shell: bash
         run: |
