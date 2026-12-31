@@ -498,10 +498,17 @@ jobs:
               s = s.replace(OLD, NEW)
               assert s.count('>v20.4.0</p>') == 1, (f, 'rotulo')
               s = s.replace('>v20.4.0</p>', '>v2027.1</p>')
+              GOLD = 'releases/download/v20.3.1/Guia_curvas_periodos_v20.3.1_'
+              GNEW = 'releases/download/v2027.1/Guia_curvas_periodos_v2027.1_'
+              assert s.count(GOLD) == 3, (f, 'guia', s.count(GOLD))
+              s = s.replace(GOLD, GNEW)
+              assert s.count('>v20.3.1</p>') == 1, (f, 'rotulo guia')
+              s = s.replace('>v20.3.1</p>', '>v2027.1</p>')
+              assert 'v20.3.1' not in s, (f, 'restos 20.3.1')
               f.write_text(s, encoding='utf-8')
               n += 1
           assert n == 3, n
-          print('manuales de uso apuntando a v2027.1 en', n, 'paginas de Tutoriales')
+          print('manuales de uso y guia de curvas apuntando a v2027.1 en', n, 'paginas de Tutoriales')
           NOL_MANUALES_2027
       - name: Build the online manual from the published PDFs
         shell: bash
