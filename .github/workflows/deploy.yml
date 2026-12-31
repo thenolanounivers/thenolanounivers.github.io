@@ -480,6 +480,29 @@ jobs:
             result=result.replace('>'+before+'<','>'+after+'<')
            p.write_text(result)
           COPY_PY
+      - name: Point the tutorial manuals at the v2027.1 release
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_MANUALES_2027'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          OLD = 'releases/download/v20.4.0/Manual_Nolano_Univers_v20.4.0_'
+          NEW = 'releases/download/v2027.1/Manual_Nolano_Univers_v2027.1_'
+          n = 0
+          for pre in ('', 'en', 'fr'):
+              f = (r / pre / 'tutoriales' / 'index.html') if pre else (r / 'tutoriales' / 'index.html')
+              s = f.read_text(encoding='utf-8')
+              assert s.count(OLD) == 3, (f, s.count(OLD))
+              assert '<p class="note">v2027.1</p>' not in s, f
+              s = s.replace(OLD, NEW)
+              assert s.count('>v20.4.0</p>') == 1, (f, 'rotulo')
+              s = s.replace('>v20.4.0</p>', '>v2027.1</p>')
+              f.write_text(s, encoding='utf-8')
+              n += 1
+          assert n == 3, n
+          print('manuales de uso apuntando a v2027.1 en', n, 'paginas de Tutoriales')
+          NOL_MANUALES_2027
       - name: Build the online manual from the published PDFs
         shell: bash
         run: |
@@ -2546,29 +2569,6 @@ jobs:
               f.write_text(data.replace(old,new),encoding='utf-8')
               print('Repointed the ratings service in',page)
           NOL_VOTOS_28DIC
-      - name: Point the tutorial manuals at the v2027.1 release
-        shell: bash
-        run: |
-          python3 - public-site <<'NOL_MANUALES_2027'
-          from pathlib import Path
-          import sys
-          r = Path(sys.argv[1])
-          OLD = 'releases/download/v20.4.0/Manual_Nolano_Univers_v20.4.0_'
-          NEW = 'releases/download/v2027.1/Manual_Nolano_Univers_v2027.1_'
-          n = 0
-          for pre in ('', 'en', 'fr'):
-              f = (r / pre / 'tutoriales' / 'index.html') if pre else (r / 'tutoriales' / 'index.html')
-              s = f.read_text(encoding='utf-8')
-              assert s.count(OLD) == 3, (f, s.count(OLD))
-              assert '<p class="note">v2027.1</p>' not in s, f
-              s = s.replace(OLD, NEW)
-              assert s.count('>v20.4.0</p>') == 1, (f, 'rotulo')
-              s = s.replace('>v20.4.0</p>', '>v2027.1</p>')
-              f.write_text(s, encoding='utf-8')
-              n += 1
-          assert n == 3, n
-          print('manuales de uso apuntando a v2027.1 en', n, 'paginas de Tutoriales')
-          NOL_MANUALES_2027
       - name: Add chapter 18 (Novedades 2027.1) to the tutorial pages
         shell: bash
         run: |
