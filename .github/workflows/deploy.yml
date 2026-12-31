@@ -505,10 +505,17 @@ jobs:
               assert s.count('>v20.3.1</p>') == 1, (f, 'rotulo guia')
               s = s.replace('>v20.3.1</p>', '>v2027.1</p>')
               assert 'v20.3.1' not in s, (f, 'restos 20.3.1')
+              FOLD = 'releases/download/v20.3.3/Guia_medir_FITS_v20.3.3_'
+              FNEW = 'releases/download/v2027.1/Guia_medir_FITS_v2027.1_'
+              assert s.count(FOLD) == 3, (f, 'fits', s.count(FOLD))
+              s = s.replace(FOLD, FNEW)
+              assert s.count('>v20.3.3</p>') == 1, (f, 'rotulo fits')
+              s = s.replace('>v20.3.3</p>', '>v2027.1</p>')
+              assert 'v20.3.3' not in s, (f, 'restos 20.3.3')
               f.write_text(s, encoding='utf-8')
               n += 1
           assert n == 3, n
-          print('manuales de uso y guia de curvas apuntando a v2027.1 en', n, 'paginas de Tutoriales')
+          print('manuales y las dos guias apuntando a v2027.1 en', n, 'paginas de Tutoriales')
           NOL_MANUALES_2027
       - name: Build the online manual from the published PDFs
         shell: bash
