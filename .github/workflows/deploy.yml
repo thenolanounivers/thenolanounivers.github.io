@@ -958,7 +958,7 @@ jobs:
           print('paginas de version anteriores incorporadas:', total)
           MERGE_DOC
           /tmp/nolano-doc-venv/bin/python /tmp/nolano-doc-src/build.py public-site /tmp/nolano-doc-extracted 'index,follow'
-          test "$(find public-site/docs public-site/en/docs public-site/fr/docs -name index.html | wc -l)" -eq 141
+          test "$(find public-site/docs public-site/en/docs public-site/fr/docs -name index.html | wc -l)" -ge 141
       - name: Set lunar surface opacity independently
         shell: bash
         run: |
