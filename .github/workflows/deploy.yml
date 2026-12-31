@@ -2668,6 +2668,46 @@ jobs:
           assert done == 3, done
           print('chapter 18 added to', done, 'tutorial pages')
           NOL_CAP18
+      - name: Publish the v2027.1 installer on the download pages and the home page
+        shell: bash
+        run: |
+          python3 - public-site <<'NOL_INSTALADOR_2027'
+          from pathlib import Path
+          import sys
+          r = Path(sys.argv[1])
+          NEW = 'https://github.com/Francisastronomo-G05/the-nolano-univers/releases/download/v2027.1/The.Nolano.Univers.v2027.1.Windows.x64.exe'
+          OLD = 'https://github.com/Francisastronomo-G05/the-nolano-univers/releases/download/v20.4.9/The.Nolano.Univers.20.4.9.Instalador.exe'
+          OLDBASE = 'https://francisastronomo-g05.github.io/the-nolano-univers/descarga/The%20Nolano%20Univers%2020.4.9%20Instalador.exe'
+          n = 0
+          for pre in ('', 'en', 'fr'):
+              f = (r / pre / 'download' / 'index.html') if pre else (r / 'download' / 'index.html')
+              s = f.read_text(encoding='utf-8')
+              assert s.count(OLD) == 1, (f, s.count(OLD))
+              s = s.replace(OLD, NEW)
+              assert s.count('<dd>20.4.9</dd>') == 1, (f, 'version')
+              s = s.replace('<dd>20.4.9</dd>', '<dd>2027.1</dd>')
+              assert s.count('EXE · 23,8 MB') + s.count('EXE · 23.8 MB') + s.count('EXE · 23,8 Mo') == 1, (f, 'tamano')
+              s = (s.replace('EXE · 23,8 MB', 'EXE · 23,9 MB').replace('EXE · 23.8 MB', 'EXE · 23.9 MB')
+                    .replace('EXE · 23,8 Mo', 'EXE · 23,9 Mo'))
+              assert '20.4.9' not in s, (f, 'restos descarga')
+              f.write_text(s, encoding='utf-8')
+              n += 1
+          for pre in ('', 'en', 'fr'):
+              f = (r / pre / 'index.html') if pre else (r / 'index.html')
+              s = f.read_text(encoding='utf-8')
+              for old, new in (('>Versión 20.4.9</strong>', '>Versión 2027.1</strong>'),
+                               ('>Version 20.4.9</strong>', '>Version 2027.1</strong>'),
+                               ('Nolano 20.4.9 para Windows', 'Nolano 2027.1 para Windows'),
+                               ('Nolano 20.4.9 for Windows', 'Nolano 2027.1 for Windows'),
+                               ('Nolano 20.4.9 pour Windows', 'Nolano 2027.1 pour Windows'),
+                               ('"softwareVersion": "20.4.9"', '"softwareVersion": "2027.1"'),
+                               (OLDBASE, NEW)):
+                  s = s.replace(old, new)
+              assert '20.4.9' not in s, (f, 'restos portada')
+              f.write_text(s, encoding='utf-8')
+              n += 1
+          print('instalador v2027.1 en', n, 'paginas')
+          NOL_INSTALADOR_2027
       - uses: actions/configure-pages@v5
       - id: pages_artifact
         uses: actions/upload-pages-artifact@v4
